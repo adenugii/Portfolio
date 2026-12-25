@@ -16,6 +16,7 @@ import { CraftColliderSection } from "@/components/incursion/CraftColliderSectio
 import { StoryFaultLineSection } from "@/components/incursion/StoryFaultLineSection";
 
 gsap.registerPlugin(ScrollTrigger);
+ScrollTrigger.config({ ignoreMobileResize: true });
 
 export function IncursionExperience() {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -114,14 +115,14 @@ export function IncursionExperience() {
           },
         });
 
-        // Pre-impact: GRAVITY RECEDE — "ADE NUGROHO" + role softly recede into deep space right before planets smash!
+        // Pre-impact: GRAVITY RECEDE — pure GPU-composited scale + opacity (zero mobile filter-blur lag!)
         incTl
           .to(
             ".hero-title-cluster",
             {
-              scale: 0.82,
+              scale: 0.8,
+              y: -18,
               opacity: 0,
-              filter: "blur(10px)",
               duration: 0.25,
               ease: "power2.in",
             },
@@ -394,7 +395,7 @@ export function IncursionExperience() {
       <div>
       <section
         ref={heroPinRef}
-        className="incursion-stage relative z-10 flex h-[100svh] w-full items-center justify-center overflow-hidden"
+        className="incursion-stage relative z-10 h-[100lvh] w-full overflow-hidden"
       >
         {/* Detonation Flash */}
         <div
@@ -402,9 +403,9 @@ export function IncursionExperience() {
           className="impact-flash pointer-events-none absolute inset-0 z-40 bg-white opacity-0"
         />
 
-        {/* PHASE A: CLEAN CENTERED TITLE IN THE CHASM BETWEEN THE TWO DISTANT PLANETS (GRAVITY RECEDE ON SCROLL) */}
-        <div className="hero-title-cluster absolute inset-0 z-20 flex flex-col items-center justify-center px-5 text-center">
-          <h1 className="font-display text-[clamp(2.5rem,11vw,7.8rem)] font-black uppercase leading-[0.92] tracking-[-0.04em] text-[#090909] drop-shadow-[0_0_32px_rgba(246,246,246,0.95)] select-none">
+        {/* PHASE A: CLEAN CENTERED TITLE INSIDE 100svh SAFE-FRAME (PERFECTLY CENTERED EVEN WITH MOBILE URL BAR OPEN) */}
+        <div className="hero-title-cluster absolute inset-x-0 top-0 z-20 flex h-[100svh] flex-col items-center justify-center px-5 text-center will-change-transform">
+          <h1 className="font-display text-[clamp(2.5rem,11vw,7.8rem)] font-black uppercase leading-[0.92] tracking-[-0.04em] text-[#090909] drop-shadow-[0_0_24px_rgba(246,246,246,0.92)] select-none">
             Ade Nugroho
           </h1>
 
@@ -425,12 +426,11 @@ export function IncursionExperience() {
           </div>
         </div>
 
-        {/* PHASE B (POST-INCURSION): ADE IN BLACK SHIRT RISES BACKLIT BY THE LUMINOUS WHITE ORB */}
-        <div className="portrait-post-impact pointer-events-none absolute inset-x-0 bottom-0 z-20 flex h-[76svh] sm:h-[84vh] items-end justify-center opacity-0">
-          {/* Subtle eclipse backlight halo framing dark shirt silhouette */}
+        {/* PHASE B (POST-INCURSION): ADE IN BLACK SHIRT ANCHORED FLUSH TO PHYSICAL BOTTOM (ZERO FLOATING CUT) */}
+        <div className="portrait-post-impact pointer-events-none absolute inset-x-0 bottom-0 z-20 flex h-[80lvh] sm:h-[84vh] items-end justify-center opacity-0 will-change-transform">
           <div
             aria-hidden="true"
-            className="absolute inset-x-0 bottom-10 mx-auto h-[62svh] sm:h-[68vh] w-[min(92vw,640px)] bg-[radial-gradient(circle_at_50%_46%,rgba(255,255,255,0.22)_0%,rgba(255,255,255,0.06)_44%,transparent_72%)]"
+            className="absolute inset-x-0 bottom-12 mx-auto h-[62lvh] sm:h-[68vh] w-[min(92vw,640px)] bg-[radial-gradient(circle_at_50%_46%,rgba(255,255,255,0.22)_0%,rgba(255,255,255,0.06)_44%,transparent_72%)]"
           />
           <div className="relative h-full w-[min(92vw,520px)]">
             <Image
@@ -444,14 +444,14 @@ export function IncursionExperience() {
           </div>
         </div>
 
-        {/* POST-INCURSION MANIFESTO */}
-        <div className="black-world-manifesto pointer-events-none absolute inset-x-0 bottom-7 sm:bottom-14 z-30 flex flex-col items-center px-5 text-center text-white opacity-0">
-          <p className="max-w-4xl font-display text-[clamp(1.35rem,5.2vw,3.3rem)] font-medium leading-[1.15] tracking-[-0.025em] drop-shadow-[0_6px_30px_rgba(0,0,0,0.95)]">
+        {/* POST-INCURSION MANIFESTO (SAFE ABOVE MOBILE CHROME) */}
+        <div className="black-world-manifesto pointer-events-none absolute inset-x-0 bottom-16 sm:bottom-14 z-30 flex flex-col items-center px-5 text-center text-white opacity-0 will-change-transform">
+          <p className="max-w-4xl font-display text-[clamp(1.35rem,5.2vw,3.3rem)] font-medium leading-[1.15] tracking-[-0.025em] drop-shadow-[0_6px_26px_rgba(0,0,0,0.95)]">
             Where visual{" "}
             <span className="font-serif italic font-normal">impact</span>{" "}
             collides with enterprise engineering.
           </p>
-          <p className="mt-3.5 sm:mt-4 max-w-xl border border-white/25 bg-[#090909]/85 px-3.5 sm:px-4 py-1.5 text-[10px] sm:text-xs font-medium leading-relaxed tracking-[0.14em] sm:tracking-[0.18em] uppercase text-white/85">
+          <p className="mt-3.5 sm:mt-4 max-w-xl border border-white/25 bg-[#090909]/90 px-3.5 sm:px-4 py-1.5 text-[10px] sm:text-xs font-medium leading-relaxed tracking-[0.14em] sm:tracking-[0.18em] uppercase text-white/85">
             Ex-Suitmedia Front-End Intern · Universitas Brawijaya 3.87 · 3× National Awardee
           </p>
         </div>
@@ -493,7 +493,7 @@ export function IncursionExperience() {
             </p>
           </div>
 
-          <div className="mt-10 sm:mt-14 grid w-full max-w-2xl grid-cols-1 border-2 border-white bg-[#090909]/85 backdrop-blur-sm sm:grid-cols-12">
+          <div className="mt-10 sm:mt-14 grid w-full max-w-2xl grid-cols-1 border-2 border-white bg-[#090909]/92 lg:backdrop-blur-sm sm:grid-cols-12">
             <a
               href={`mailto:${HERO_DATA.email}`}
               onClick={triggerImpactBurst}

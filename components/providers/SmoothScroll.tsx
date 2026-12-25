@@ -6,6 +6,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 gsap.registerPlugin(ScrollTrigger);
+ScrollTrigger.config({ ignoreMobileResize: true });
 
 export default function SmoothScroll({
   children,
@@ -16,7 +17,11 @@ export default function SmoothScroll({
     const prefersReduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches;
-    if (prefersReduced) return;
+    // Keep native hardware-accelerated touch momentum on mobile/tablets (zero JS scroll lag)
+    const isCoarseTouch =
+      window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768;
+
+    if (prefersReduced || isCoarseTouch) return;
 
     const lenis = new Lenis({
       duration: 1.15,
@@ -24,7 +29,6 @@ export default function SmoothScroll({
       orientation: "vertical",
       gestureOrientation: "vertical",
       smoothWheel: true,
-      touchMultiplier: 1.8,
     });
 
     lenis.on("scroll", ScrollTrigger.update);

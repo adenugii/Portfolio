@@ -44,6 +44,7 @@ import { IncursionGalaxy } from "@/components/incursion/IncursionGalaxy";
 import { IncursionNav } from "@/components/incursion/IncursionNav";
 
 gsap.registerPlugin(ScrollTrigger);
+ScrollTrigger.config({ ignoreMobileResize: true });
 
 const ICON_MAP: Record<string, React.ElementType> = {
   SiNextdotjs,
@@ -287,7 +288,7 @@ export default function ProjectDetailContent({
           </div>
 
           {/* Sharp Architectural Metadata + Action Monolith Bar */}
-          <div className="mt-10 sm:mt-12 grid grid-cols-2 border border-white/25 bg-[#090909]/85 backdrop-blur-md sm:grid-cols-4 lg:grid-cols-12">
+          <div className="mt-10 sm:mt-12 grid grid-cols-2 border border-white/25 bg-[#090909]/92 lg:bg-[#090909]/85 lg:backdrop-blur-md sm:grid-cols-4 lg:grid-cols-12">
             <div className="border-b border-r border-white/20 p-4 sm:p-5 lg:col-span-2 lg:border-b-0">
               <span className="block font-mono text-[10px] uppercase tracking-[0.18em] text-white/45">
                 Role

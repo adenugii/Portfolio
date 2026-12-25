@@ -8,17 +8,13 @@ import type { IncursionLiveState } from "@/components/incursion/incursion-state"
  * Monochrome Navier-Stokes interactive smoke & ink engine adapted from
  * ReactBits SplashCursor.
  *
- * Unlike a blank canvas that only shows smoke after moving the mouse, this
- * engine pre-seeds lush NCS-style billowing smoke directly into the live fluid
- * simulation on frame 0 and gently replenishes outer atmospheric wisps while
- * warping the layered FBM smoke backdrop by the live Navier-Stokes velocity
- * field — so cursor movement and clicks physically splash, part, and swirl
- * the already-present smoke.
+ * Mobile-optimized:
+ * - Adaptive fluid simulation quality (48 sim / 360 dye / 6 pressure passes /
+ *   0.75 DPR / 2-octave FBM on mobile vs 96 / 1024 / 16 / 1.5 DPR / 4-octave on desktop)
+ * - Uses `h-[100lvh] w-full` and sizes strictly from `canvas.clientWidth / clientHeight`
+ *   via ResizeObserver so mobile URL-bar collapse never stretches or flashes white gaps
+ * - Syncs document root background color with live polarity to prevent overscroll flash
  */
-
-const SIM_RES = 96;
-const DYE_RES = 1024;
-const PRESSURE_ITERATIONS = 16;
 
 const VERTEX = `#version 300 es
 precision highp float;
@@ -63,6 +59,7 @@ void main() {
 uniform float aspectRatio;
 uniform float uTime;
 uniform float uStrength;
+uniform float uLowQuality;
 
 float hash(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -85,7 +82,9 @@ float fbm(vec2 p) {
   float v = 0.0;
   float amp = 0.52;
   mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+  int oct = uLowQuality > 0.5 ? 2 : 4;
   for (int i = 0; i < 4; i++) {
+    if (i >= oct) break;
     v += amp * noise(p);
     p = rot * p * 2.02;
     amp *= 0.48;
@@ -101,12 +100,10 @@ void main() {
     fbm(p * 2.1 + vec2(3.7, 1.9) + vec2(-uTime * 0.07, uTime * 0.08))
   );
   float n = fbm(p * 2.6 + q * 1.85 + vec2(uTime * 0.04, -uTime * 0.03));
-  // Rich billowing NCS perimeter clouds + subtle misty veil across canvas
   float ring = smoothstep(0.16, 0.82, dist);
   float targetSmoke = smoothstep(0.30, 0.80, n) * (0.16 + ring * 0.58);
 
   vec3 base = texture(uTarget, vUv).rgb;
-  // Gently replenish toward baseline smoke density without ever over-saturating
   float addAmt = max(targetSmoke - base.r, 0.0) * uStrength;
   outColor = vec4(base + vec3(addAmt), 1.0);
 }`,
@@ -249,6 +246,7 @@ uniform vec2 uResolution;
 uniform float uTime;
 uniform float uInvert;
 uniform float uShockwave;
+uniform float uLowQuality;
 
 float hash(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -271,7 +269,9 @@ float fbm(vec2 p) {
   float v = 0.0;
   float amp = 0.52;
   mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+  int oct = uLowQuality > 0.5 ? 2 : 4;
   for (int i = 0; i < 4; i++) {
+    if (i >= oct) break;
     v += amp * noise(p);
     p = rot * p * 2.04;
     amp *= 0.48;
@@ -283,47 +283,49 @@ void main() {
   vec2 aspectP = (gl_FragCoord.xy - 0.5 * uResolution) / min(uResolution.x, uResolution.y);
   float dist = length(aspectP);
 
-  // Radial shockwave UV ripple right after planetary impact
   float waveR = uShockwave * 1.72;
   float waveBand = exp(-abs(dist - waveR) * 14.0) * sin(uShockwave * 3.14159);
   vec2 dir = dist > 0.001 ? aspectP / dist : vec2(0.0);
   vec2 sampleUv = clamp(vUv - dir * waveBand * 0.028, 0.0, 1.0);
 
-  // Sample live Navier-Stokes velocity so the pre-existing smoke physically parts & swirls!
   vec2 vel = texture(uVelocity, sampleUv).xy;
   float velMag = clamp(length(vel) * 0.0045, 0.0, 1.0);
   vec2 velWarp = clamp(vel * 0.0018, vec2(-0.18), vec2(0.18));
 
-  // Sample live Navier-Stokes fluid dye (already seeded with NCS smoke + cursor wakes)
   vec3 c = max(texture(uTexture, sampleUv).rgb, 0.0);
-  float dx = length(texture(uTexture, vR).rgb) - length(texture(uTexture, vL).rgb);
-  float dy = length(texture(uTexture, vT).rgb) - length(texture(uTexture, vB).rgb);
-  vec3 n = normalize(vec3(dx, dy, length(texelSize) * 1.3));
-  float shade = clamp(n.z + 0.68, 0.68, 1.0);
+  float shade = 1.0;
+  if (uLowQuality < 0.5) {
+    float dx = length(texture(uTexture, vR).rgb) - length(texture(uTexture, vL).rgb);
+    float dy = length(texture(uTexture, vT).rgb) - length(texture(uTexture, vB).rgb);
+    vec3 n = normalize(vec3(dx, dy, length(texelSize) * 1.3));
+    shade = clamp(n.z + 0.68, 0.68, 1.0);
+  }
   float fluidDensity = clamp(max(c.r, max(c.g, c.b)) * shade, 0.0, 2.0);
 
-  // Layered ambient NCS billowing smoke physically warped by the live cursor velocity field!
   vec2 sp = aspectP - velWarp * 1.5;
-  vec2 q = vec2(
-    fbm(sp * 1.95 + vec2(uTime * 0.09, -uTime * 0.07) - velWarp),
-    fbm(sp * 1.95 + vec2(4.2, 1.7) + vec2(-uTime * 0.07, uTime * 0.08) + velWarp * 0.7)
-  );
-  float smoke = fbm(sp * 2.4 + q * 1.9 + vec2(uTime * 0.05, -uTime * 0.04));
-  float billow = smoothstep(0.30, 0.84, smoke);
+  float billow;
+  if (uLowQuality > 0.5) {
+    // Fast single-warp smoke on mobile GPUs
+    vec2 q = vec2(fbm(sp * 1.85 + vec2(uTime * 0.08, -uTime * 0.06)));
+    float smoke = fbm(sp * 2.2 + q * 1.35 + vec2(uTime * 0.04, -uTime * 0.03));
+    billow = smoothstep(0.28, 0.80, smoke);
+  } else {
+    vec2 q = vec2(
+      fbm(sp * 1.95 + vec2(uTime * 0.09, -uTime * 0.07) - velWarp),
+      fbm(sp * 1.95 + vec2(4.2, 1.7) + vec2(-uTime * 0.07, uTime * 0.08) + velWarp * 0.7)
+    );
+    float smoke = fbm(sp * 2.4 + q * 1.9 + vec2(uTime * 0.05, -uTime * 0.04));
+    billow = smoothstep(0.30, 0.84, smoke);
+  }
 
-  // Lush billowing perimeter clouds right from frame 0, keeping portrait center legible
   float perimeterMask = smoothstep(0.22, 1.05, dist);
   float ambientSmoke = billow * (0.14 + perimeterMask * 0.42);
-  // Subtle wake highlight where cursor velocity violently churns existing smoke
   float churn = velMag * 0.26 * (0.5 + billow * 0.5);
 
   float combinedSmoke = clamp(ambientSmoke * 0.65 + (1.0 - exp(-2.3 * fluidDensity)) * 0.82 + churn, 0.0, 1.0);
   float blastRing = smoothstep(0.032, 0.004, abs(dist - waveR)) * sin(uShockwave * 3.14159) * 0.78;
 
-  // White World: deep charcoal/black billowing NCS smoke on crisp #F6F6F6
   float whiteLuma = 0.968 - combinedSmoke * 0.76 - blastRing * 0.68;
-
-  // Black World: luminous silver/white smoke on obsidian #090909
   float blackLuma = 0.035 + combinedSmoke * 0.48 + blastRing * 0.85;
 
   float finalLuma = clamp(mix(whiteLuma, blackLuma, uInvert), 0.025, 0.985);
@@ -368,12 +370,21 @@ export function IncursionSplashSmoke({
     const canvas = canvasRef.current;
     if (!canvas) return;
 
+    const isMobile =
+      window.innerWidth < 768 ||
+      (window.matchMedia?.("(pointer: coarse)").matches ?? false);
+
+    const SIM_RES = isMobile ? 48 : 96;
+    const DYE_RES = isMobile ? 360 : 1024;
+    const PRESSURE_ITERATIONS = isMobile ? 6 : 16;
+
     const gl = canvas.getContext("webgl2", {
       alpha: false,
       antialias: false,
       depth: false,
       stencil: false,
       preserveDrawingBuffer: false,
+      powerPreference: isMobile ? "low-power" : "high-performance",
     });
     if (!gl) {
       setFallback(true);
@@ -649,14 +660,17 @@ export function IncursionSplashSmoke({
       return w > h ? { width: long, height: short } : { width: short, height: long };
     };
 
+    // Always measure real rendered CSS box (clientWidth/clientHeight) so aspect ratio is ALWAYS 1:1
     const fit = () => {
-      const isMobile = window.innerWidth < 768;
-      const ratio = Math.min(window.devicePixelRatio || 1, isMobile ? 1.15 : 1.5);
-      const width = Math.max(1, Math.floor(window.innerWidth * ratio));
-      const height = Math.max(1, Math.floor(window.innerHeight * ratio));
-      if (canvas.width === width && canvas.height === height) return;
+      const cssW = Math.max(1, canvas.clientWidth || window.innerWidth);
+      const cssH = Math.max(1, canvas.clientHeight || window.innerHeight);
+      const ratio = isMobile ? 0.72 : Math.min(window.devicePixelRatio || 1, 1.5);
+      const width = Math.max(1, Math.round(cssW * ratio));
+      const height = Math.max(1, Math.round(cssH * ratio));
+      if (canvas.width === width && canvas.height === height) return false;
       canvas.width = width;
       canvas.height = height;
+      return true;
     };
 
     const getSizes = () => {
@@ -676,7 +690,7 @@ export function IncursionSplashSmoke({
     const curl = createTarget(init.sim.width, init.sim.height, r, gl.NEAREST);
 
     const resize = () => {
-      fit();
+      if (!fit()) return;
       const next = getSizes();
       if (dye.width !== next.ink.width || dye.height !== next.ink.height) {
         resizeDouble(dye, next.ink.width, next.ink.height, rgba, gl.LINEAR, true);
@@ -703,6 +717,7 @@ export function IncursionSplashSmoke({
       gl.uniform1f(u.aspectRatio, aspect);
       gl.uniform1f(u.uTime, timeSec);
       gl.uniform1f(u.uStrength, strength);
+      gl.uniform1f(u.uLowQuality, isMobile ? 1.0 : 0.0);
       blit(dye.write);
       dye.swap();
 
@@ -737,7 +752,6 @@ export function IncursionSplashSmoke({
       blit(velocity.write);
       velocity.swap();
 
-      // Subtle ink crest so cursor splashes & parts pre-existing smoke naturally
       gl.uniform1i(u.uTarget, dye.read.attach(0));
       gl.uniform3f(u.color, amount, amount, amount);
       gl.uniform1f(u.radius, radius);
@@ -784,7 +798,7 @@ export function IncursionSplashSmoke({
       gl.uniform2f(u.texelSize, velocity.texelX, velocity.texelY);
       gl.uniform1i(u.uVelocity, velocity.read.attach(0));
       gl.uniform1i(u.uCurl, curl.attach(1));
-      gl.uniform1f(u.curl, 5.4);
+      gl.uniform1f(u.curl, 5.2);
       gl.uniform1f(u.dt, dt);
       blit(velocity.write);
       velocity.swap();
@@ -825,7 +839,6 @@ export function IncursionSplashSmoke({
       blit(velocity.write);
       velocity.swap();
 
-      // Low dye dissipation so seeded NCS smoke stays lush and lingers in swirling wakes
       gl.uniform1i(u.uVelocity, velocity.read.attach(0));
       gl.uniform1i(u.uSource, dye.read.attach(1));
       gl.uniform1f(u.dissipation, 0.55);
@@ -833,9 +846,9 @@ export function IncursionSplashSmoke({
       dye.swap();
     };
 
-    // Pre-warm fluid with rich NCS billowing smoke right on frame 0!
-    seedAmbientSmoke(0, 1.0, 2.4);
-    for (let i = 0; i < 12; i++) {
+    // Pre-warm fluid with rich NCS billowing smoke right on frame 0
+    seedAmbientSmoke(0, 1.0, 2.2);
+    for (let i = 0; i < (isMobile ? 5 : 12); i++) {
       stepSim(1 / 60);
     }
 
@@ -867,7 +880,6 @@ export function IncursionSplashSmoke({
       else dy /= aspect;
       const radius = radiusFor(1.25);
       const spread = 1 + len / (1.77 * Math.sqrt(radius));
-      // Strong velocity splash so cursor physically parts & swirls the pre-existing smoke!
       const push = 7800 / Math.sqrt(spread);
       const amount = (0.095 * Math.min(dt * 60, 1)) / Math.sqrt(spread);
       splat(pointer.px, pointer.py, pointer.x, pointer.y, dx * push, dy * push, amount, radius);
@@ -876,10 +888,11 @@ export function IncursionSplashSmoke({
     };
 
     const track = (id: string, clientX: number, clientY: number) => {
-      const w = Math.max(1, window.innerWidth);
-      const h = Math.max(1, window.innerHeight);
-      const x = clientX / w;
-      const y = 1 - clientY / h;
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(1, rect.width);
+      const h = Math.max(1, rect.height);
+      const x = (clientX - rect.left) / w;
+      const y = 1 - (clientY - rect.top) / h;
       let p = pointers.get(id);
       if (!p) {
         p = { x, y, px: x, py: y, ready: true, moved: false };
@@ -902,20 +915,22 @@ export function IncursionSplashSmoke({
     };
     const onPointerDown = (e: PointerEvent) => {
       if (e.pointerType !== "touch") {
+        const rect = canvas.getBoundingClientRect();
         pendingBursts.push({
-          x: e.clientX / Math.max(1, window.innerWidth),
-          y: 1 - e.clientY / Math.max(1, window.innerHeight),
+          x: (e.clientX - rect.left) / Math.max(1, rect.width),
+          y: 1 - (e.clientY - rect.top) / Math.max(1, rect.height),
           scale: 0.95,
         });
       }
     };
     const onTouchStart = (e: TouchEvent) => {
+      const rect = canvas.getBoundingClientRect();
       Array.from(e.changedTouches).forEach((touch) => {
         pointers.delete(`t${touch.identifier}`);
         track(`t${touch.identifier}`, touch.clientX, touch.clientY);
         pendingBursts.push({
-          x: touch.clientX / Math.max(1, window.innerWidth),
-          y: 1 - touch.clientY / Math.max(1, window.innerHeight),
+          x: (touch.clientX - rect.left) / Math.max(1, rect.width),
+          y: 1 - (touch.clientY - rect.top) / Math.max(1, rect.height),
           scale: 0.72,
         });
       });
@@ -936,6 +951,9 @@ export function IncursionSplashSmoke({
       });
     };
 
+    const ro = new ResizeObserver(resize);
+    ro.observe(canvas);
+
     window.addEventListener("pointermove", onPointerMove, { passive: true });
     window.addEventListener("pointerdown", onPointerDown, { passive: true });
     window.addEventListener("touchstart", onTouchStart, { passive: true });
@@ -948,18 +966,36 @@ export function IncursionSplashSmoke({
     let last = performance.now();
     const t0 = last;
     let lastBurstNonce = stateRef.current.burstNonce;
+    let lastDarkTheme: boolean | null = null;
+    let frameIndex = 0;
     let disposed = false;
 
     const frame = (now: number) => {
       if (disposed) return;
-      const dt = clamp((now - last) / 1000, 0.001, 1 / 60);
+      if (document.hidden) {
+        last = now;
+        raf = requestAnimationFrame(frame);
+        return;
+      }
+
+      const dt = clamp((now - last) / 1000, 0.001, 1 / 30);
       last = now;
       const elapsed = reduced ? 0 : (now - t0) * 0.001;
-      resize();
+      frameIndex++;
 
-      // Continuously breathe gentle NCS ambient smoke + slow convection drift
-      if (!reduced) {
-        seedAmbientSmoke(elapsed, 0.032, 0.22);
+      const s = stateRef.current;
+
+      // Sync root HTML/body background with live polarity so mobile elastic overscroll NEVER flashes white/black!
+      const isDark = s.invert >= 0.5;
+      if (isDark !== lastDarkTheme) {
+        lastDarkTheme = isDark;
+        const bg = isDark ? "#090909" : "#F6F6F6";
+        document.documentElement.style.backgroundColor = bg;
+        document.body.style.backgroundColor = bg;
+      }
+
+      if (!reduced && (!isMobile || frameIndex % 3 === 0)) {
+        seedAmbientSmoke(elapsed, isMobile ? 0.075 : 0.032, isMobile ? 0.35 : 0.22);
       }
 
       pointers.forEach((p) => {
@@ -968,10 +1004,9 @@ export function IncursionSplashSmoke({
         flushPointer(p, dt);
       });
 
-      const s = stateRef.current;
       if (s.burstNonce !== lastBurstNonce) {
         lastBurstNonce = s.burstNonce;
-        pendingBursts.push({ x: 0.5, y: 0.5, scale: 1.75 });
+        pendingBursts.push({ x: 0.5, y: 0.5, scale: 1.65 });
       }
 
       while (pendingBursts.length) {
@@ -990,6 +1025,7 @@ export function IncursionSplashSmoke({
       gl.uniform1f(u.uTime, elapsed);
       gl.uniform1f(u.uInvert, s.invert);
       gl.uniform1f(u.uShockwave, s.shockwave);
+      gl.uniform1f(u.uLowQuality, isMobile ? 1.0 : 0.0);
       gl.uniform1i(u.uTexture, dye.read.attach(0));
       gl.uniform1i(u.uVelocity, velocity.read.attach(1));
       blit(null);
@@ -1002,6 +1038,7 @@ export function IncursionSplashSmoke({
     return () => {
       disposed = true;
       cancelAnimationFrame(raf);
+      ro.disconnect();
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("touchstart", onTouchStart);
@@ -1024,7 +1061,7 @@ export function IncursionSplashSmoke({
     return (
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 bg-[#F6F6F6]"
+        className="pointer-events-none fixed left-0 top-0 z-0 h-[100lvh] w-full bg-[#F6F6F6]"
       />
     );
   }
@@ -1033,7 +1070,7 @@ export function IncursionSplashSmoke({
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 h-screen w-screen"
+      className="pointer-events-none fixed left-0 top-0 z-0 h-[100lvh] w-full"
     />
   );
 }

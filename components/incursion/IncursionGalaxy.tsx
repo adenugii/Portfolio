@@ -6,12 +6,15 @@ import type { IncursionLiveState } from "@/components/incursion/incursion-state"
 
 /**
  * Monochrome WebGL2 Galaxy star-particle field adapted directly from
- * ReactBits Galaxy. Smoothly cross-fades between dark monochrome ink stars
- * (White World) and luminous white stars (Black World) via `stateRef.invert`,
- * reacts to cursor repulsion, and warps radially on scroll velocity & impact.
+ * ReactBits Galaxy.
+ *
+ * Mobile-optimized:
+ * - Dynamic layer count (2 layers on mobile vs 4 on desktop) and capped DPR
+ * - Uses `h-[100lvh] w-full` + ResizeObserver measuring `clientWidth/clientHeight`
+ *   so stars stay perfectly round on every viewport
  */
 
-const LAYERS = 4;
+const MAX_LAYERS = 4;
 
 const VERTEX = `#version 300 es
 in vec2 aPosition;
@@ -40,6 +43,7 @@ uniform float uWarp;
 uniform float uReveal;
 uniform float uInvert;
 uniform float uOpacity;
+uniform int uLayers;
 out vec4 outColor;
 
 #define MAT45 mat2(0.7071, -0.7071, 0.7071, 0.7071)
@@ -117,9 +121,10 @@ float StarLayer(vec2 uv, vec2 radial, vec2 repelAt, float pushCells, float sprea
 
 void main() {
   vec2 focalPx = vec2(0.5, 0.5) * uResolution;
-  vec2 uv = (gl_FragCoord.xy - focalPx) / uResolution.y;
+  float minDim = min(uResolution.x, uResolution.y);
+  vec2 uv = (gl_FragCoord.xy - focalPx) / minDim;
 
-  vec2 repelAt = (uMouse * uResolution - focalPx) / uResolution.y;
+  vec2 repelAt = (uMouse * uResolution - focalPx) / minDim;
   float strength = max(uRepulsionStrength, 0.0);
   float push = strength * 0.05 * uMouseActiveFactor;
   float radius = 0.16 + 0.04 * strength;
@@ -133,8 +138,9 @@ void main() {
   repelAt = rot * repelAt;
 
   float energy = 0.0;
-  float layersF = float(${LAYERS});
-  for (int k = 0; k < ${LAYERS}; k++) {
+  float layersF = float(uLayers);
+  for (int k = 0; k < ${MAX_LAYERS}; k++) {
+    if (k >= uLayers) break;
     float i = float(k) / layersF;
     float depth = fract(i + uDepth);
     float scale = mix(18.0 * uDensity, 0.65 * uDensity, depth);
@@ -144,12 +150,10 @@ void main() {
   }
   energy *= uReveal;
 
-  // Light Mode: crisp dark monochrome ink stars (premultiplied alpha)
   float lit = energy * smoothstep(0.0, 0.25, energy);
   float lightCov = pow(min(lit * 1.4, 1.0), 1.25) * 0.88 * uOpacity;
   vec4 lightOut = vec4(vec3(0.04) * lightCov, lightCov);
 
-  // Dark Mode: luminous pure white / silver stars (premultiplied alpha)
   float darkAlpha = min(smoothstep(0.0, 0.28, energy), 1.0) * 0.92 * uOpacity;
   vec3 starCol = vec3(min(energy * 1.15, 1.0));
   vec4 darkOut = vec4(starCol * darkAlpha, darkAlpha);
@@ -171,12 +175,17 @@ export function IncursionGalaxy({
     const canvas = canvasRef.current;
     if (!canvas) return;
 
+    const isMobile =
+      window.innerWidth < 768 ||
+      (window.matchMedia?.("(pointer: coarse)").matches ?? false);
+
     const gl = canvas.getContext("webgl2", {
       alpha: true,
       premultipliedAlpha: true,
       antialias: false,
       depth: false,
       stencil: false,
+      powerPreference: isMobile ? "low-power" : "high-performance",
     });
     if (!gl) return;
 
@@ -241,31 +250,35 @@ export function IncursionGalaxy({
       reveal: reduced ? 1 : 0,
     };
 
+    // Always match rendered CSS dimensions so stars stay 100% circular
     const resize = () => {
-      const isMobile = window.innerWidth < 768;
-      const ratio = Math.min(window.devicePixelRatio || 1, isMobile ? 1.2 : 1.5);
-      const w = Math.max(1, Math.round(window.innerWidth * ratio));
-      const h = Math.max(1, Math.round(window.innerHeight * ratio));
+      const cssW = Math.max(1, canvas.clientWidth || window.innerWidth);
+      const cssH = Math.max(1, canvas.clientHeight || window.innerHeight);
+      const ratio = isMobile ? 0.8 : Math.min(window.devicePixelRatio || 1, 1.5);
+      const w = Math.max(1, Math.round(cssW * ratio));
+      const h = Math.max(1, Math.round(cssH * ratio));
       if (canvas.width !== w || canvas.height !== h) {
         canvas.width = w;
         canvas.height = h;
       }
     };
 
-    const onPointerMove = (e: PointerEvent) => {
-      pointer.x = e.clientX / Math.max(1, window.innerWidth);
-      pointer.y = 1 - e.clientY / Math.max(1, window.innerHeight);
+    const locate = (clientX: number, clientY: number) => {
+      const rect = canvas.getBoundingClientRect();
+      pointer.x = (clientX - rect.left) / Math.max(1, rect.width);
+      pointer.y = 1 - (clientY - rect.top) / Math.max(1, rect.height);
       pointer.inside = true;
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType !== "touch") locate(e.clientX, e.clientY);
     };
     const onPointerDown = () => {
       if (!reduced) state.boost = Math.min(1.4, state.boost + 0.65);
     };
     const onTouchMove = (e: TouchEvent) => {
       const t = e.touches[0];
-      if (!t) return;
-      pointer.x = t.clientX / Math.max(1, window.innerWidth);
-      pointer.y = 1 - t.clientY / Math.max(1, window.innerHeight);
-      pointer.inside = true;
+      if (t) locate(t.clientX, t.clientY);
     };
     const onTouchEnd = () => {
       pointer.inside = false;
@@ -275,7 +288,8 @@ export function IncursionGalaxy({
     };
 
     resize();
-    window.addEventListener("resize", resize);
+    const ro = new ResizeObserver(resize);
+    ro.observe(canvas);
     window.addEventListener("pointermove", onPointerMove, { passive: true });
     window.addEventListener("pointerdown", onPointerDown, { passive: true });
     window.addEventListener("touchmove", onTouchMove, { passive: true });
@@ -287,9 +301,14 @@ export function IncursionGalaxy({
     let lastBurstNonce = stateRef.current.burstNonce;
 
     const frame = (now: number) => {
+      if (document.hidden) {
+        last = now;
+        raf = requestAnimationFrame(frame);
+        return;
+      }
+
       const dt = clamp((now - last) / 1000, 0.001, 0.05);
       last = now;
-      resize();
 
       const live = stateRef.current;
       const motion = reduced ? 0 : 1;
@@ -298,7 +317,6 @@ export function IncursionGalaxy({
         state.reveal = Math.min(1, state.reveal + dt / 1.8);
       }
 
-      // Trigger radial star-warp burst on scroll incursion detonation or fast scrolling
       if (live.burstNonce !== lastBurstNonce) {
         lastBurstNonce = live.burstNonce;
         state.boost = Math.min(1.8, state.boost + 1.3);
@@ -331,14 +349,14 @@ export function IncursionGalaxy({
       gl.bindVertexArray(vao);
 
       const stretch = 1 + activeBoost * 4.5;
-      const glowIntensity = 0.34;
+      const glowIntensity = isMobile ? 0.38 : 0.34;
       const fade = Math.min(1, state.reveal / 0.35);
 
       gl.uniform1f(u.uTime, state.time);
       gl.uniform2f(u.uResolution, canvas.width, canvas.height);
       gl.uniform1f(u.uGloss, state.gloss);
       gl.uniform1f(u.uDepth, state.depth);
-      gl.uniform1f(u.uDensity, 1.05);
+      gl.uniform1f(u.uDensity, isMobile ? 0.9 : 1.05);
       gl.uniform1f(u.uSpeed, speed);
       gl.uniform2f(u.uMouse, state.mx, state.my);
       gl.uniform1f(u.uStarGlow, (0.048 * glowIntensity) / Math.pow(stretch, 0.6));
@@ -352,6 +370,7 @@ export function IncursionGalaxy({
       gl.uniform1f(u.uReveal, fade * fade * (3 - 2 * fade));
       gl.uniform1f(u.uInvert, live.invert);
       gl.uniform1f(u.uOpacity, 0.86);
+      gl.uniform1i(u.uLayers, isMobile ? 2 : 4);
 
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       raf = requestAnimationFrame(frame);
@@ -361,7 +380,7 @@ export function IncursionGalaxy({
 
     return () => {
       cancelAnimationFrame(raf);
-      window.removeEventListener("resize", resize);
+      ro.disconnect();
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("touchmove", onTouchMove);
@@ -377,7 +396,7 @@ export function IncursionGalaxy({
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-[2] h-screen w-screen"
+      className="pointer-events-none fixed left-0 top-0 z-[2] h-[100lvh] w-full"
     />
   );
 }

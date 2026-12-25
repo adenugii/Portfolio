@@ -7,14 +7,11 @@ import type { IncursionLiveState } from "@/components/incursion/incursion-state"
 /**
  * Unified Planetary Incursion + Fused Cursor-Reactive Monochrome Orb Engine:
  *
- * - Hero Opening (scroll = 0): ZERO center orb. Two colossal 3D monochrome
- *   planets (Obsidian World left, Alabaster Eclipse World right) already float
- *   far apart on opposite edges, subtly alive with cursor parallax & rotation.
- * - Scroll Approach (0 -> 0.49): Those exact two planets accelerate smoothly
- *   inward until their atmospheres graze, ignite a white-hot contact seam,
- *   and smash dead-center into a double planetary shockwave.
- * - Post-Impact Fusion (0.52+) & Contact Finale: The fused Luminous White
- *   ReactBits Orb (rock-steady, zero jitter, spring cursor reach) glows calmly!
+ * - Mathematically guaranteed 1:1 circles on ALL mobile & desktop screens:
+ *   sizes WebGL backing buffer strictly from `canvas.clientWidth / clientHeight`
+ *   via ResizeObserver on `h-[100lvh] w-full` (eliminating mobile oval stretching!)
+ * - Mobile-optimized: 2-octave 3D FBM, 0.9 DPR, and true GPU idle sleep when
+ *   scrolling mid-page sections (Works / Craft / Story)
  */
 
 const VERTEX = `#version 300 es
@@ -45,6 +42,7 @@ uniform float uTrail;
 uniform float uInvert;
 uniform float uIncursion;
 uniform float uShockwave;
+uniform float uLowQuality;
 out vec4 outColor;
 
 vec3 hash33(vec3 p3) {
@@ -77,7 +75,9 @@ float snoise3(vec3 p) {
 float fbm3(vec3 p) {
   float v = 0.0;
   float a = 0.5;
+  int oct = uLowQuality > 0.5 ? 2 : 4;
   for (int i = 0; i < 4; i++) {
+    if (i >= oct) break;
     v += a * snoise3(p);
     p *= 2.05;
     a *= 0.5;
@@ -93,12 +93,10 @@ float light2(float intensity, float attenuation, float dist) {
   return intensity / (1.0 + dist * dist * attenuation);
 }
 
-// Render a 3D-shaded colliding monochrome planet sphere with atmospheric eclipse corona
 vec4 renderPlanet(vec2 p, vec2 center, float radius, float sideSign, float isLightWorldPlanet, float closeness) {
   vec2 local = p - center;
   float dist = length(local);
 
-  // Outer gravitational atmosphere + crisp orbital ring halo
   float outerDist = max(dist - radius, 0.0);
   float corona = exp(-outerDist * 9.5) * (0.55 + closeness * 0.45);
   float orbitRing = exp(-abs(dist - radius * 1.075) * 44.0) * (0.42 + closeness * 0.45);
@@ -110,12 +108,10 @@ vec4 renderPlanet(vec2 p, vec2 center, float radius, float sideSign, float isLig
     return vec4(mix(rimTint, coronaCol, 0.5), auraAlpha);
   }
 
-  // Real 3D sphere normal
   vec2 nxy = local / radius;
   float nz = sqrt(max(1.0 - dot(nxy, nxy), 0.0001));
   vec3 N = vec3(nxy, nz);
 
-  // Slowly rotating planetary cloud bands & tectonic crust
   vec3 spinN = vec3(
     N.x * cos(uTime * 0.14 * sideSign) - N.z * sin(uTime * 0.14 * sideSign),
     N.y,
@@ -124,7 +120,6 @@ vec4 renderPlanet(vec2 p, vec2 center, float radius, float sideSign, float isLig
   float bands = fbm3(spinN * vec3(2.4, 4.2, 2.4) + vec3(sideSign * 3.1, 0.0, uTime * 0.05));
   float surfaceTex = smoothstep(-0.45, 0.55, bands);
 
-  // Rim illumination coming from the opposing collision axis
   vec3 L = normalize(vec3(-sideSign * (0.88 + closeness * 0.5), 0.18 * sideSign, 0.42));
   float diff = clamp(dot(N, L), 0.0, 1.0);
   float fresnel = pow(1.0 - nz, 2.8);
@@ -132,12 +127,10 @@ vec4 renderPlanet(vec2 p, vec2 center, float radius, float sideSign, float isLig
 
   vec3 col;
   if (isLightWorldPlanet < 0.5) {
-    // PLANET I (LEFT): Deep Obsidian World with stark silver-white impact crescent
     vec3 darkBody = mix(vec3(0.025), vec3(0.16), surfaceTex);
     vec3 litEdge = mix(vec3(0.32), vec3(0.96), pow(diff, 1.5));
     col = mix(darkBody, litEdge, diff * 0.52) + vec3(0.92) * (fresnel * 0.45 + facingRim * (0.55 + closeness * 0.72));
   } else {
-    // PLANET II (RIGHT): Cracked Alabaster / Silver World with stark obsidian eclipse shadow
     vec3 paleBody = mix(vec3(0.18), vec3(0.84), surfaceTex);
     float shadowSide = smoothstep(0.05, 0.78, diff);
     col = mix(vec3(0.04), paleBody, 0.25 + shadowSide * 0.75);
@@ -150,7 +143,6 @@ vec4 renderPlanet(vec2 p, vec2 center, float radius, float sideSign, float isLig
   return vec4(clamp(col, 0.0, 1.0), alpha);
 }
 
-// Render the fused, rock-steady cursor-reactive ReactBits Monochrome Orb
 vec4 renderFusedOrb(vec2 rawUv) {
   vec2 uv = rawUv * uScale;
   float s = sin(uRotation);
@@ -219,7 +211,6 @@ void main() {
   vec3 accRgb = vec3(0.0);
   float accA = 0.0;
 
-  // 1. FUSED CURSOR-REACTIVE ORB (only post-impact fusion & Contact finale — NEVER on Hero start!)
   if (uOrbOpacity > 0.002) {
     vec4 orb = renderFusedOrb(rawUv);
     float oa = orb.a * uOrbOpacity;
@@ -227,26 +218,22 @@ void main() {
     accA = oa;
   }
 
-  // 2. TWO DISTANT COLLIDING PLANETS (visible immediately on Hero scroll = 0!)
   if (uPlanetsOpacity > 0.002) {
     float approach = clamp(uIncursion / 0.49, 0.0, 1.0);
     float grav = pow(approach, 1.45);
 
-    // Portrait mobile uses dramatic Top-Left <-> Bottom-Right diagonal approach so the
-    // center chasm stays wide open for the Hero title on narrow screens!
     float isPortrait = step(uResolution.x, uResolution.y);
     float aspectX = uResolution.x / max(uResolution.y, 1.0);
     float aspectY = uResolution.y / max(uResolution.x, 1.0);
 
     vec2 startPosLandscape = vec2(clamp(aspectX * 0.86, 1.05, 1.54), 0.14);
-    vec2 startPosPortrait = vec2(0.54, clamp(aspectY * 0.62, 0.92, 1.38));
+    vec2 startPosPortrait = vec2(0.54, clamp(aspectY * 0.56, 0.88, 1.28));
     vec2 startPos = mix(startPosLandscape, startPosPortrait, isPortrait);
 
-    float startRadius = mix(clamp(aspectX * 0.32, 0.44, 0.55), 0.48, isPortrait);
+    float startRadius = mix(clamp(aspectX * 0.32, 0.44, 0.55), 0.46, isPortrait);
     vec2 posOffset = mix(startPos, vec2(0.04, 0.0), grav);
-    float radius = mix(startRadius, startRadius * 1.18, grav);
+    float radius = mix(startRadius, startRadius * 1.16, grav);
 
-    // Planets stay rock-steady against cursor movement (driven strictly by scroll incursion)
     vec4 pLeft = renderPlanet(rawUv, vec2(-posOffset.x, posOffset.y), radius, -1.0, 0.0, grav);
     vec4 pRight = renderPlanet(rawUv, vec2(posOffset.x, -posOffset.y), radius, 1.0, 1.0, grav);
 
@@ -256,7 +243,6 @@ void main() {
     pRgb = pLeft.rgb * leftA + pRgb * (1.0 - leftA);
     pA = leftA + pA * (1.0 - leftA);
 
-    // Blazing vertical contact seam as the two planetary rims crush together
     float contact = smoothstep(0.55, 0.98, grav);
     float seamX = exp(-abs(rawUv.x) * mix(16.0, 38.0, contact));
     float seamY = exp(-abs(rawUv.y) * mix(2.2, 1.4, contact));
@@ -271,7 +257,6 @@ void main() {
     accA = pA + accA * (1.0 - pA);
   }
 
-  // 3. DOUBLE PLANETARY SHOCKWAVE RING RIGHT AFTER DETONATION
   if (uShockwave > 0.001 && uShockwave < 0.999) {
     float rDist = length(rawUv);
     float env = sin(uShockwave * 3.14159);
@@ -306,12 +291,17 @@ export function MonochromeOrb({
     const canvas = canvasRef.current;
     if (!canvas) return;
 
+    const isMobile =
+      window.innerWidth < 768 ||
+      (window.matchMedia?.("(pointer: coarse)").matches ?? false);
+
     const gl = canvas.getContext("webgl2", {
       alpha: true,
       premultipliedAlpha: true,
       antialias: false,
       depth: false,
       stencil: false,
+      powerPreference: isMobile ? "low-power" : "high-performance",
     });
     if (!gl) return;
 
@@ -363,7 +353,10 @@ export function MonochromeOrb({
     const reduced =
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
-    const view = { width: window.innerWidth, height: window.innerHeight };
+    const view = {
+      width: Math.max(1, canvas.clientWidth || window.innerWidth),
+      height: Math.max(1, canvas.clientHeight || window.innerHeight),
+    };
     const pointer = { x: view.width / 2, y: view.height / 2, inside: false };
     const state = {
       time: 0,
@@ -382,7 +375,7 @@ export function MonochromeOrb({
       kick: 0,
     };
 
-    const getOrbSize = () => (view.width < view.height ? 0.82 : 0.88);
+    const getOrbSize = () => (view.width < view.height ? 0.8 : 0.88);
 
     const toOrb = (x: number, y: number): [number, number] => {
       const side = Math.min(view.width, view.height);
@@ -394,13 +387,15 @@ export function MonochromeOrb({
       return [cos * ux - sin * uy, sin * ux + cos * uy];
     };
 
+    // Match rendered CSS box strictly via clientWidth/clientHeight so planets & orb are ALWAYS 100% circular!
     const resize = () => {
-      const isMobile = window.innerWidth < 768;
-      const ratio = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.75);
-      view.width = Math.max(1, window.innerWidth);
-      view.height = Math.max(1, window.innerHeight);
-      const w = Math.round(view.width * ratio);
-      const h = Math.round(view.height * ratio);
+      const cssW = Math.max(1, canvas.clientWidth || window.innerWidth);
+      const cssH = Math.max(1, canvas.clientHeight || window.innerHeight);
+      const ratio = isMobile ? 0.9 : Math.min(window.devicePixelRatio || 1, 1.6);
+      view.width = cssW;
+      view.height = cssH;
+      const w = Math.max(1, Math.round(cssW * ratio));
+      const h = Math.max(1, Math.round(cssH * ratio));
       if (canvas.width !== w || canvas.height !== h) {
         canvas.width = w;
         canvas.height = h;
@@ -408,15 +403,17 @@ export function MonochromeOrb({
     };
 
     const onPointerMove = (e: PointerEvent) => {
-      pointer.x = e.clientX;
-      pointer.y = e.clientY;
+      const rect = canvas.getBoundingClientRect();
+      pointer.x = e.clientX - rect.left;
+      pointer.y = e.clientY - rect.top;
       pointer.inside = true;
     };
 
     const onPointerDown = (e: PointerEvent) => {
       if (reduced || stateRef.current.orbStrength < 0.05) return;
-      pointer.x = e.clientX;
-      pointer.y = e.clientY;
+      const rect = canvas.getBoundingClientRect();
+      pointer.x = e.clientX - rect.left;
+      pointer.y = e.clientY - rect.top;
       const [px, py] = toOrb(pointer.x, pointer.y);
       if (Math.hypot(px, py) > 1.25) return;
       state.pulseSpeed += 0.85;
@@ -429,7 +426,8 @@ export function MonochromeOrb({
     };
 
     resize();
-    window.addEventListener("resize", resize);
+    const ro = new ResizeObserver(resize);
+    ro.observe(canvas);
     window.addEventListener("pointermove", onPointerMove, { passive: true });
     window.addEventListener("pointerdown", onPointerDown, { passive: true });
     document.documentElement.addEventListener("pointerleave", onPointerLeave);
@@ -437,11 +435,17 @@ export function MonochromeOrb({
     let raf = 0;
     let last = performance.now();
     let lastBurstNonce = stateRef.current.burstNonce;
+    let clearedWhenIdle = false;
 
     const frame = (now: number) => {
+      if (document.hidden) {
+        last = now;
+        raf = requestAnimationFrame(frame);
+        return;
+      }
+
       const dt = clamp((now - last) / 1000, 0.001, 0.05);
       last = now;
-      resize();
 
       const live = stateRef.current;
 
@@ -452,17 +456,22 @@ export function MonochromeOrb({
         state.echo = 0;
       }
 
+      // True zero-GPU sleep while scrolling mid-page content (Works / Craft / Story)
       if (
         live.orbStrength <= 0.005 &&
         live.planetsStrength <= 0.005 &&
         live.shockwave <= 0.005
       ) {
-        gl.viewport(0, 0, canvas.width, canvas.height);
-        gl.clearColor(0, 0, 0, 0);
-        gl.clear(gl.COLOR_BUFFER_BIT);
+        if (!clearedWhenIdle) {
+          gl.viewport(0, 0, canvas.width, canvas.height);
+          gl.clearColor(0, 0, 0, 0);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+          clearedWhenIdle = true;
+        }
         raf = requestAnimationFrame(frame);
         return;
       }
+      clearedWhenIdle = false;
 
       const motion = reduced ? 0 : 1;
       const [px, py] = toOrb(pointer.x, pointer.y);
@@ -538,6 +547,7 @@ export function MonochromeOrb({
       gl.uniform1f(u.uInvert, live.invert);
       gl.uniform1f(u.uIncursion, live.incursion);
       gl.uniform1f(u.uShockwave, live.shockwave);
+      gl.uniform1f(u.uLowQuality, isMobile ? 1.0 : 0.0);
 
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       raf = requestAnimationFrame(frame);
@@ -547,7 +557,7 @@ export function MonochromeOrb({
 
     return () => {
       cancelAnimationFrame(raf);
-      window.removeEventListener("resize", resize);
+      ro.disconnect();
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerdown", onPointerDown);
       document.documentElement.removeEventListener("pointerleave", onPointerLeave);
@@ -561,7 +571,7 @@ export function MonochromeOrb({
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-[5] h-screen w-screen"
+      className="pointer-events-none fixed left-0 top-0 z-[5] h-[100lvh] w-full"
     />
   );
 }

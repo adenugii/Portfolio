@@ -86,7 +86,7 @@ export function WorksCollisionStage({
         </div>
 
         {/* DUAL-HEMISPHERE INTERACTIVE COLLISION DECK */}
-        <div className="grid grid-cols-1 border border-white/25 bg-[#090909]/85 backdrop-blur-md lg:grid-cols-12">
+        <div className="grid grid-cols-1 border border-white/25 bg-[#090909]/92 lg:bg-[#090909]/85 lg:backdrop-blur-md lg:grid-cols-12">
           {/* MOBILE COMPACT 4-PLATE SWITCHER (DIRECTLY ABOVE VIEWPORT SO TAPS UPDATE IN PLACE!) */}
           <div className="grid grid-cols-4 divide-x divide-white/20 border-b border-white/25 lg:hidden">
             {flagships.map((project, idx) => {
