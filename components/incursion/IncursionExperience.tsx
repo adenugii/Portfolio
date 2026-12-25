@@ -128,27 +128,14 @@ export function IncursionExperience() {
             },
             0.02
           )
-          // PLANETARY IMPACT FLASH & STAGE TREMOR (0.49)
+          // PLANETARY IMPACT FLASH (full-bleed edge-to-edge, zero awkward stage-edge shake!)
           .fromTo(
             ".impact-flash",
             { opacity: 0 },
-            { opacity: 0.95, duration: 0.04, ease: "power4.out" },
+            { opacity: 0.94, duration: 0.045, ease: "power4.out" },
             0.48
           )
-          .to(".impact-flash", { opacity: 0, duration: 0.15 }, 0.52)
-          .to(
-            ".incursion-stage",
-            {
-              keyframes: [
-                { x: -13, y: 6, duration: 0.02 },
-                { x: 13, y: -6, duration: 0.02 },
-                { x: -8, y: 4, duration: 0.02 },
-                { x: 4, y: -2, duration: 0.02 },
-                { x: 0, y: 0, duration: 0.03 },
-              ],
-            },
-            0.49
-          )
+          .to(".impact-flash", { opacity: 0, duration: 0.18, ease: "power2.out" }, 0.525)
           // POST-IMPACT: Ade in BLACK SHIRT rises out of the fused Luminous White Orb inside Black World!
           .fromTo(
             ".portrait-post-impact",
@@ -389,6 +376,12 @@ export function IncursionExperience() {
         onTriggerBurst={triggerImpactBurst}
       />
 
+      {/* FULL-VIEWPORT DETONATION FLASH (OUTSIDE PINNED STAGE SO ZERO EDGE SEAMS EVER APPEAR) */}
+      <div
+        aria-hidden="true"
+        className="impact-flash pointer-events-none fixed inset-0 z-40 bg-white opacity-0"
+      />
+
       {/* ================================================================
           ACT I: PURE TYPOGRAPHIC OPENING (WHITE WORLD) -> PLANETARY COLLISION -> BLACK SHIRT REVEAL (BLACK WORLD)
          ================================================================ */}
@@ -397,12 +390,6 @@ export function IncursionExperience() {
         ref={heroPinRef}
         className="incursion-stage relative z-10 h-[100dvh] min-h-screen w-full overflow-hidden"
       >
-        {/* Detonation Flash */}
-        <div
-          aria-hidden="true"
-          className="impact-flash pointer-events-none absolute inset-0 z-40 bg-white opacity-0"
-        />
-
         {/* PHASE A: CLEAN CENTERED TITLE IN THE CHASM BETWEEN THE TWO DISTANT WORLDS */}
         <div className="hero-title-cluster absolute inset-0 z-20 flex flex-col items-center justify-center px-5 text-center will-change-transform">
           <h1 className="font-display text-[clamp(2.5rem,11vw,7.8rem)] font-black uppercase leading-[0.92] tracking-[-0.04em] text-[#090909] drop-shadow-[0_0_24px_rgba(246,246,246,0.92)] select-none">

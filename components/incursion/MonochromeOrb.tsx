@@ -98,17 +98,29 @@ vec4 renderPlanet(vec2 p, vec2 center, float radius, float sideSign, float isLig
   float dist = length(local);
   float px = 2.6 / min(uResolution.x, uResolution.y);
 
-  // Soft gravitational corona + razor-sharp double orbital ring (pixel-calibrated AA!)
+  // Direction facing the oncoming planet (where atmospheric scattering blazes brightest!)
+  vec2 dir2 = dist > 0.0001 ? local / dist : vec2(-sideSign, 0.0);
+  vec2 lightDir2 = normalize(vec2(-sideSign, 0.16 * sideSign));
+  float sunSide = smoothstep(-0.35, 0.92, dot(dir2, lightDir2));
+  float shadowSideMask = 1.0 - sunSide;
+
+  // Volumetric multi-scale Rayleigh atmosphere (ZERO sharp compass outline lines!)
   float outerDist = max(dist - radius, 0.0);
-  float corona = exp(-outerDist * 10.5) * (0.48 + closeness * 0.48);
-  float ring1 = smoothstep(px * 2.2, 0.0, abs(dist - radius * 1.075)) * (0.45 + closeness * 0.45);
-  float ring2 = smoothstep(px * 1.6, 0.0, abs(dist - radius * 1.155)) * (0.22 + closeness * 0.35);
+  // Tight dense inner atmospheric horizon glow hugging the sphere
+  float innerAtmo = exp(-outerDist * 26.0) * (0.45 + sunSide * 0.55 + closeness * 0.35);
+  // Wide soft diffused outer exosphere mist tapering smoothly into space
+  float outerHaze = exp(-outerDist * 6.2) * (0.18 + sunSide * 0.34 + closeness * 0.25);
+  // Velvety dark shadow penumbra cast softly behind the dark side of the planet
+  float darkPenumbra = exp(-outerDist * 8.5) * shadowSideMask * 0.34;
 
   if (dist >= radius) {
-    float auraAlpha = clamp(corona * 0.6 + ring1 * 0.85 + ring2 * 0.5, 0.0, 1.0);
-    vec3 ringCol = mix(vec3(0.06), vec3(0.95), uInvert);
-    vec3 coronaCol = mix(vec3(0.12), vec3(0.88), uInvert);
-    vec3 col = mix(coronaCol, ringCol, clamp(ring1 + ring2, 0.0, 1.0));
+    // Sun-facing side emits luminous silver-white atmospheric mist; dark side casts soft obsidian shadow
+    float lightAtmoA = clamp(innerAtmo * 0.72 + outerHaze * 0.55, 0.0, 1.0);
+    float darkAtmoA = clamp(darkPenumbra * (1.0 - uInvert * 0.65), 0.0, 0.6);
+    float auraAlpha = clamp(lightAtmoA + darkAtmoA, 0.0, 1.0);
+    vec3 brightAtmo = mix(vec3(0.88), vec3(1.0), sunSide * 0.7 + closeness * 0.3);
+    vec3 darkAtmo = vec3(0.05);
+    vec3 col = mix(darkAtmo, brightAtmo, lightAtmoA / max(lightAtmoA + darkAtmoA, 0.0001));
     return vec4(col, auraAlpha);
   }
 
@@ -116,42 +128,34 @@ vec4 renderPlanet(vec2 p, vec2 center, float radius, float sideSign, float isLig
   float nz = sqrt(max(1.0 - dot(nxy, nxy), 0.0001));
   vec3 N = vec3(nxy, nz);
 
-  // Directional eclipse illumination coming strictly from the oncoming collision axis
+  // Directional illumination coming from the oncoming collision axis
   vec3 L = normalize(vec3(-sideSign * (0.9 + closeness * 0.45), 0.16 * sideSign, 0.38));
   float diff = clamp(dot(N, L), 0.0, 1.0);
-  float fresnel = pow(1.0 - nz, 3.0);
-  float facingWeight = smoothstep(-0.18, 0.86, dot(normalize(vec2(nxy.x, nxy.y * 0.6)), vec2(-sideSign, 0.0)));
-  float facingRim = fresnel * facingWeight;
+  // Smooth volumetric Fresnel limb scattering (no hard artificial ring!)
+  float limb = pow(1.0 - nz, 3.2);
+  float horizonMist = pow(1.0 - nz, 1.8) * 0.22;
+  float facingLimb = limb * sunSide;
 
-  // Sleek analytical specular highlight
   vec3 H = normalize(L + vec3(0.0, 0.0, 1.0));
-  float spec = pow(clamp(dot(N, H), 0.0, 1.0), 28.0);
+  float spec = pow(clamp(dot(N, H), 0.0, 1.0), 26.0);
 
   vec3 col;
   if (uLowQuality > 0.5) {
-    // MOBILE RETINA ECLIPSE APPROACH:
-    // Zero blotchy low-res noise! Pure silky sculpted 3D Eclipse Spheres (Obsidian vs Alabaster)
-    // with razor-sharp inner halo rings, rendered at crisp high Retina DPR and 5x lighter GPU cost!
-    float innerArc = smoothstep(0.018, 0.0, abs(length(nxy) - 0.86)) * 0.25;
-    float latGrad = sin(N.y * 6.0 + uTime * 0.35 * sideSign) * 0.04;
+    // MOBILE RETINA ECLIPSE SPHERES (Silky volumetric atmosphere, ZERO blotchy noise, full Retina sharpness)
+    float latFlow = sin(N.y * 5.0 + uTime * 0.3 * sideSign) * 0.035;
 
     if (isLightWorldPlanet < 0.5) {
-      // WORLD I: Matte Obsidian Black-Hole Sphere with blazing silver eclipse crescent
-      vec3 obsidianCore = vec3(0.025) + vec3(0.07) * smoothstep(0.0, 0.85, diff) + vec3(latGrad);
+      vec3 obsidianCore = vec3(0.025) + vec3(0.09) * smoothstep(0.0, 0.85, diff) + vec3(latFlow);
       col = obsidianCore
-        + vec3(0.96) * (fresnel * 0.32 + facingRim * (0.72 + closeness * 0.65) + spec * 0.28 + innerArc);
+        + vec3(0.96) * (horizonMist * sunSide + facingLimb * (0.85 + closeness * 0.65) + spec * 0.24);
     } else {
-      // WORLD II: Sculpted Alabaster / Porcelain Sphere with stark obsidian eclipse shadow & crisp rim
-      float terminator = smoothstep(0.02, 0.72, diff);
-      vec3 porcelain = mix(vec3(0.06), vec3(0.94), 0.18 + terminator * 0.82) + vec3(latGrad);
-      // Crisp dark obsidian outer limb on the back side, blinding white highlight on the facing edge
-      float backRim = fresnel * (1.0 - facingWeight);
-      col = mix(porcelain, vec3(0.03), backRim * 0.88);
-      col += vec3(1.0) * (facingRim * (0.45 + closeness * 0.75) + spec * 0.35);
-      col = mix(col, vec3(0.08), innerArc * 0.6);
+      float terminator = smoothstep(0.02, 0.75, diff);
+      vec3 porcelain = mix(vec3(0.06), vec3(0.93), 0.16 + terminator * 0.84) + vec3(latFlow);
+      col = mix(porcelain, vec3(0.035), limb * shadowSideMask * 0.78);
+      col += vec3(1.0) * (facingLimb * (0.55 + closeness * 0.75) + spec * 0.3);
     }
   } else {
-    // DESKTOP HIGH-RES ATMOSPHERIC PLANETS: subtle refined gas-giant wisps + sharp eclipse crescent
+    // DESKTOP VOLUMETRIC ATMOSPHERIC PLANETS
     vec3 spinN = vec3(
       N.x * cos(uTime * 0.14 * sideSign) - N.z * sin(uTime * 0.14 * sideSign),
       N.y,
@@ -163,18 +167,21 @@ vec4 renderPlanet(vec2 p, vec2 center, float radius, float sideSign, float isLig
     if (isLightWorldPlanet < 0.5) {
       vec3 darkBody = mix(vec3(0.02), vec3(0.14), surfaceTex);
       vec3 litEdge = mix(vec3(0.28), vec3(0.96), pow(diff, 1.45));
-      col = mix(darkBody, litEdge, diff * 0.5) + vec3(0.95) * (fresnel * 0.38 + facingRim * (0.62 + closeness * 0.72) + spec * 0.22);
+      col = mix(darkBody, litEdge, diff * 0.48)
+        + vec3(0.96) * (horizonMist * sunSide + facingLimb * (0.78 + closeness * 0.7) + spec * 0.2);
     } else {
-      vec3 paleBody = mix(vec3(0.32), vec3(0.90), surfaceTex);
-      float shadowSide = smoothstep(0.04, 0.76, diff);
-      col = mix(vec3(0.05), paleBody, 0.24 + shadowSide * 0.76);
-      col = mix(col, vec3(0.03), fresnel * (1.0 - facingWeight) * 0.85);
-      col += vec3(1.0) * (facingRim * (0.4 + closeness * 0.8) + spec * 0.25);
+      vec3 paleBody = mix(vec3(0.30), vec3(0.90), surfaceTex);
+      float shadowSide = smoothstep(0.04, 0.78, diff);
+      col = mix(vec3(0.05), paleBody, 0.22 + shadowSide * 0.78);
+      col = mix(col, vec3(0.03), limb * shadowSideMask * 0.78);
+      col += vec3(1.0) * (facingLimb * (0.5 + closeness * 0.78) + spec * 0.24);
     }
   }
 
-  float edgeAA = smoothstep(radius, radius - px * 1.8, dist);
-  float alpha = clamp(max(edgeAA, corona * 0.65), 0.0, 1.0);
+  // Soft horizon transition blending the sphere seamlessly into its outer atmosphere
+  float edgeAA = smoothstep(radius, radius - px * 2.4, dist);
+  float atmoEdge = clamp(innerAtmo * 0.72 + outerHaze * 0.55 + darkPenumbra * 0.4, 0.0, 1.0);
+  float alpha = clamp(max(edgeAA, atmoEdge), 0.0, 1.0);
   return vec4(clamp(col, 0.0, 1.0), alpha);
 }
 
@@ -261,11 +268,11 @@ void main() {
     float aspectX = uResolution.x / max(uResolution.y, 1.0);
     float aspectY = uResolution.y / max(uResolution.x, 1.0);
 
-    vec2 startPosLandscape = vec2(clamp(aspectX * 0.86, 1.05, 1.54), 0.14);
+    vec2 startPosLandscape = vec2(clamp(aspectX * 0.92, 1.12, 1.62), 0.12);
     vec2 startPosPortrait = vec2(0.54, clamp(aspectY * 0.56, 0.88, 1.28));
     vec2 startPos = mix(startPosLandscape, startPosPortrait, isPortrait);
 
-    float startRadius = mix(clamp(aspectX * 0.32, 0.44, 0.55), 0.46, isPortrait);
+    float startRadius = mix(clamp(aspectX * 0.29, 0.40, 0.49), 0.45, isPortrait);
     vec2 posOffset = mix(startPos, vec2(0.04, 0.0), grav);
     float radius = mix(startRadius, startRadius * 1.16, grav);
 
