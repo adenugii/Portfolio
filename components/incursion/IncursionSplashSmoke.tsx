@@ -1061,7 +1061,7 @@ export function IncursionSplashSmoke({
     return (
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed left-0 top-0 z-0 h-[100lvh] w-full bg-[#F6F6F6]"
+        className="pointer-events-none fixed inset-0 z-0 h-full w-full bg-[#F6F6F6]"
       />
     );
   }
@@ -1070,7 +1070,7 @@ export function IncursionSplashSmoke({
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none fixed left-0 top-0 z-0 h-[100lvh] w-full"
+      className="pointer-events-none fixed inset-0 z-0 h-full w-full"
     />
   );
 }

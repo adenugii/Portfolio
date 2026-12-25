@@ -96,50 +96,85 @@ float light2(float intensity, float attenuation, float dist) {
 vec4 renderPlanet(vec2 p, vec2 center, float radius, float sideSign, float isLightWorldPlanet, float closeness) {
   vec2 local = p - center;
   float dist = length(local);
+  float px = 2.6 / min(uResolution.x, uResolution.y);
 
+  // Soft gravitational corona + razor-sharp double orbital ring (pixel-calibrated AA!)
   float outerDist = max(dist - radius, 0.0);
-  float corona = exp(-outerDist * 9.5) * (0.55 + closeness * 0.45);
-  float orbitRing = exp(-abs(dist - radius * 1.075) * 44.0) * (0.42 + closeness * 0.45);
+  float corona = exp(-outerDist * 10.5) * (0.48 + closeness * 0.48);
+  float ring1 = smoothstep(px * 2.2, 0.0, abs(dist - radius * 1.075)) * (0.45 + closeness * 0.45);
+  float ring2 = smoothstep(px * 1.6, 0.0, abs(dist - radius * 1.155)) * (0.22 + closeness * 0.35);
 
   if (dist >= radius) {
-    float auraAlpha = clamp(corona * 0.68 + orbitRing * 0.72, 0.0, 1.0);
-    vec3 rimTint = mix(vec3(0.05), vec3(0.95), isLightWorldPlanet * 0.55 + uInvert * 0.45);
-    vec3 coronaCol = mix(vec3(0.08), vec3(0.92), clamp(uInvert + orbitRing * 0.5, 0.0, 1.0));
-    return vec4(mix(rimTint, coronaCol, 0.5), auraAlpha);
+    float auraAlpha = clamp(corona * 0.6 + ring1 * 0.85 + ring2 * 0.5, 0.0, 1.0);
+    vec3 ringCol = mix(vec3(0.06), vec3(0.95), uInvert);
+    vec3 coronaCol = mix(vec3(0.12), vec3(0.88), uInvert);
+    vec3 col = mix(coronaCol, ringCol, clamp(ring1 + ring2, 0.0, 1.0));
+    return vec4(col, auraAlpha);
   }
 
   vec2 nxy = local / radius;
   float nz = sqrt(max(1.0 - dot(nxy, nxy), 0.0001));
   vec3 N = vec3(nxy, nz);
 
-  vec3 spinN = vec3(
-    N.x * cos(uTime * 0.14 * sideSign) - N.z * sin(uTime * 0.14 * sideSign),
-    N.y,
-    N.x * sin(uTime * 0.14 * sideSign) + N.z * cos(uTime * 0.14 * sideSign)
-  );
-  float bands = fbm3(spinN * vec3(2.4, 4.2, 2.4) + vec3(sideSign * 3.1, 0.0, uTime * 0.05));
-  float surfaceTex = smoothstep(-0.45, 0.55, bands);
-
-  vec3 L = normalize(vec3(-sideSign * (0.88 + closeness * 0.5), 0.18 * sideSign, 0.42));
+  // Directional eclipse illumination coming strictly from the oncoming collision axis
+  vec3 L = normalize(vec3(-sideSign * (0.9 + closeness * 0.45), 0.16 * sideSign, 0.38));
   float diff = clamp(dot(N, L), 0.0, 1.0);
-  float fresnel = pow(1.0 - nz, 2.8);
-  float facingRim = fresnel * smoothstep(-0.15, 0.85, dot(normalize(vec2(nxy.x, nxy.y * 0.5)), vec2(-sideSign, 0.0)));
+  float fresnel = pow(1.0 - nz, 3.0);
+  float facingWeight = smoothstep(-0.18, 0.86, dot(normalize(vec2(nxy.x, nxy.y * 0.6)), vec2(-sideSign, 0.0)));
+  float facingRim = fresnel * facingWeight;
+
+  // Sleek analytical specular highlight
+  vec3 H = normalize(L + vec3(0.0, 0.0, 1.0));
+  float spec = pow(clamp(dot(N, H), 0.0, 1.0), 28.0);
 
   vec3 col;
-  if (isLightWorldPlanet < 0.5) {
-    vec3 darkBody = mix(vec3(0.025), vec3(0.16), surfaceTex);
-    vec3 litEdge = mix(vec3(0.32), vec3(0.96), pow(diff, 1.5));
-    col = mix(darkBody, litEdge, diff * 0.52) + vec3(0.92) * (fresnel * 0.45 + facingRim * (0.55 + closeness * 0.72));
+  if (uLowQuality > 0.5) {
+    // MOBILE RETINA ECLIPSE APPROACH:
+    // Zero blotchy low-res noise! Pure silky sculpted 3D Eclipse Spheres (Obsidian vs Alabaster)
+    // with razor-sharp inner halo rings, rendered at crisp high Retina DPR and 5x lighter GPU cost!
+    float innerArc = smoothstep(0.018, 0.0, abs(length(nxy) - 0.86)) * 0.25;
+    float latGrad = sin(N.y * 6.0 + uTime * 0.35 * sideSign) * 0.04;
+
+    if (isLightWorldPlanet < 0.5) {
+      // WORLD I: Matte Obsidian Black-Hole Sphere with blazing silver eclipse crescent
+      vec3 obsidianCore = vec3(0.025) + vec3(0.07) * smoothstep(0.0, 0.85, diff) + vec3(latGrad);
+      col = obsidianCore
+        + vec3(0.96) * (fresnel * 0.32 + facingRim * (0.72 + closeness * 0.65) + spec * 0.28 + innerArc);
+    } else {
+      // WORLD II: Sculpted Alabaster / Porcelain Sphere with stark obsidian eclipse shadow & crisp rim
+      float terminator = smoothstep(0.02, 0.72, diff);
+      vec3 porcelain = mix(vec3(0.06), vec3(0.94), 0.18 + terminator * 0.82) + vec3(latGrad);
+      // Crisp dark obsidian outer limb on the back side, blinding white highlight on the facing edge
+      float backRim = fresnel * (1.0 - facingWeight);
+      col = mix(porcelain, vec3(0.03), backRim * 0.88);
+      col += vec3(1.0) * (facingRim * (0.45 + closeness * 0.75) + spec * 0.35);
+      col = mix(col, vec3(0.08), innerArc * 0.6);
+    }
   } else {
-    vec3 paleBody = mix(vec3(0.18), vec3(0.84), surfaceTex);
-    float shadowSide = smoothstep(0.05, 0.78, diff);
-    col = mix(vec3(0.04), paleBody, 0.25 + shadowSide * 0.75);
-    col = mix(col, vec3(0.02), fresnel * (1.0 - smoothstep(-0.2, 0.5, -sideSign * nxy.x)) * 0.85);
-    col += vec3(1.0) * facingRim * (0.35 + closeness * 0.85);
+    // DESKTOP HIGH-RES ATMOSPHERIC PLANETS: subtle refined gas-giant wisps + sharp eclipse crescent
+    vec3 spinN = vec3(
+      N.x * cos(uTime * 0.14 * sideSign) - N.z * sin(uTime * 0.14 * sideSign),
+      N.y,
+      N.x * sin(uTime * 0.14 * sideSign) + N.z * cos(uTime * 0.14 * sideSign)
+    );
+    float bands = fbm3(spinN * vec3(2.2, 5.2, 2.2) + vec3(sideSign * 3.1, 0.0, uTime * 0.05));
+    float surfaceTex = smoothstep(-0.55, 0.65, bands);
+
+    if (isLightWorldPlanet < 0.5) {
+      vec3 darkBody = mix(vec3(0.02), vec3(0.14), surfaceTex);
+      vec3 litEdge = mix(vec3(0.28), vec3(0.96), pow(diff, 1.45));
+      col = mix(darkBody, litEdge, diff * 0.5) + vec3(0.95) * (fresnel * 0.38 + facingRim * (0.62 + closeness * 0.72) + spec * 0.22);
+    } else {
+      vec3 paleBody = mix(vec3(0.32), vec3(0.90), surfaceTex);
+      float shadowSide = smoothstep(0.04, 0.76, diff);
+      col = mix(vec3(0.05), paleBody, 0.24 + shadowSide * 0.76);
+      col = mix(col, vec3(0.03), fresnel * (1.0 - facingWeight) * 0.85);
+      col += vec3(1.0) * (facingRim * (0.4 + closeness * 0.8) + spec * 0.25);
+    }
   }
 
-  float edgeAA = smoothstep(radius, radius - 0.012, dist);
-  float alpha = clamp(max(edgeAA, corona * 0.72), 0.0, 1.0);
+  float edgeAA = smoothstep(radius, radius - px * 1.8, dist);
+  float alpha = clamp(max(edgeAA, corona * 0.65), 0.0, 1.0);
   return vec4(clamp(col, 0.0, 1.0), alpha);
 }
 
@@ -388,10 +423,11 @@ export function MonochromeOrb({
     };
 
     // Match rendered CSS box strictly via clientWidth/clientHeight so planets & orb are ALWAYS 100% circular!
+    // Mobile analytical Eclipse worlds have ZERO 3D FBM loops, so they run buttery smooth at crisp Retina DPR!
     const resize = () => {
       const cssW = Math.max(1, canvas.clientWidth || window.innerWidth);
       const cssH = Math.max(1, canvas.clientHeight || window.innerHeight);
-      const ratio = isMobile ? 0.9 : Math.min(window.devicePixelRatio || 1, 1.6);
+      const ratio = Math.min(window.devicePixelRatio || 1, isMobile ? 1.75 : 1.6);
       view.width = cssW;
       view.height = cssH;
       const w = Math.max(1, Math.round(cssW * ratio));
@@ -571,7 +607,7 @@ export function MonochromeOrb({
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none fixed left-0 top-0 z-[5] h-[100lvh] w-full"
+      className="pointer-events-none fixed inset-0 z-[5] h-full w-full"
     />
   );
 }

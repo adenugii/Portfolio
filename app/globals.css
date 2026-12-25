@@ -19,6 +19,9 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     scrollbar-width: none;
+    overflow-x: clip;
+    width: 100%;
+    max-width: 100%;
   }
 
   html::-webkit-scrollbar {
@@ -27,6 +30,9 @@
 
   body {
     overflow-x: clip;
+    width: 100%;
+    max-width: 100%;
+    touch-action: pan-y;
   }
 
   *:focus-visible {

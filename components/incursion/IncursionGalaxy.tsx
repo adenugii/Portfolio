@@ -396,7 +396,7 @@ export function IncursionGalaxy({
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none fixed left-0 top-0 z-[2] h-[100lvh] w-full"
+      className="pointer-events-none fixed inset-0 z-[2] h-full w-full"
     />
   );
 }

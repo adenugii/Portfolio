@@ -64,7 +64,7 @@ export function WorksCollisionStage({
   return (
     <section
       id="works"
-      className="relative z-10 px-4 sm:px-12 py-16 sm:py-32 text-white"
+      className="relative z-10 w-full overflow-x-clip px-4 sm:px-12 py-16 sm:py-32 text-white"
     >
       <div className="mx-auto max-w-[1360px]">
         {/* OPPOSING COLLISION HEADER */}

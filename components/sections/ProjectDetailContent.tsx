@@ -231,7 +231,7 @@ export default function ProjectDetailContent({
   }, []);
 
   return (
-    <div ref={rootRef} className="relative min-h-screen">
+    <div ref={rootRef} className="relative min-h-screen w-full overflow-x-clip">
       {/* LIVE INTERACTIVE SPLASH SMOKE & GALAXY BACKDROP */}
       <IncursionSplashSmoke stateRef={stateRef} />
       <IncursionGalaxy stateRef={stateRef} />

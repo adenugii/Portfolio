@@ -376,7 +376,7 @@ export function IncursionExperience() {
   };
 
   return (
-    <div ref={rootRef} className="relative min-h-screen">
+    <div ref={rootRef} className="relative min-h-screen w-full overflow-x-clip">
       {/* PERSISTENT MONOCHROME REACTBITS WEBGL2 ENGINES */}
       <IncursionSplashSmoke stateRef={stateRef} />
       <IncursionGalaxy stateRef={stateRef} />
@@ -392,10 +392,10 @@ export function IncursionExperience() {
       {/* ================================================================
           ACT I: PURE TYPOGRAPHIC OPENING (WHITE WORLD) -> PLANETARY COLLISION -> BLACK SHIRT REVEAL (BLACK WORLD)
          ================================================================ */}
-      <div>
+      <div className="w-full overflow-x-clip">
       <section
         ref={heroPinRef}
-        className="incursion-stage relative z-10 h-[100lvh] w-full overflow-hidden"
+        className="incursion-stage relative z-10 h-[100dvh] min-h-screen w-full overflow-hidden"
       >
         {/* Detonation Flash */}
         <div
@@ -403,8 +403,8 @@ export function IncursionExperience() {
           className="impact-flash pointer-events-none absolute inset-0 z-40 bg-white opacity-0"
         />
 
-        {/* PHASE A: CLEAN CENTERED TITLE INSIDE 100svh SAFE-FRAME (PERFECTLY CENTERED EVEN WITH MOBILE URL BAR OPEN) */}
-        <div className="hero-title-cluster absolute inset-x-0 top-0 z-20 flex h-[100svh] flex-col items-center justify-center px-5 text-center will-change-transform">
+        {/* PHASE A: CLEAN CENTERED TITLE IN THE CHASM BETWEEN THE TWO DISTANT WORLDS */}
+        <div className="hero-title-cluster absolute inset-0 z-20 flex flex-col items-center justify-center px-5 text-center will-change-transform">
           <h1 className="font-display text-[clamp(2.5rem,11vw,7.8rem)] font-black uppercase leading-[0.92] tracking-[-0.04em] text-[#090909] drop-shadow-[0_0_24px_rgba(246,246,246,0.92)] select-none">
             Ade Nugroho
           </h1>
@@ -426,11 +426,11 @@ export function IncursionExperience() {
           </div>
         </div>
 
-        {/* PHASE B (POST-INCURSION): ADE IN BLACK SHIRT ANCHORED FLUSH TO PHYSICAL BOTTOM (ZERO FLOATING CUT) */}
-        <div className="portrait-post-impact pointer-events-none absolute inset-x-0 bottom-0 z-20 flex h-[80lvh] sm:h-[84vh] items-end justify-center opacity-0 will-change-transform">
+        {/* PHASE B (POST-INCURSION): ADE IN BLACK SHIRT ANCHORED FLUSH TO PHYSICAL BOTTOM */}
+        <div className="portrait-post-impact pointer-events-none absolute inset-x-0 bottom-0 z-20 flex h-[80dvh] sm:h-[84vh] items-end justify-center opacity-0 will-change-transform">
           <div
             aria-hidden="true"
-            className="absolute inset-x-0 bottom-12 mx-auto h-[62lvh] sm:h-[68vh] w-[min(92vw,640px)] bg-[radial-gradient(circle_at_50%_46%,rgba(255,255,255,0.22)_0%,rgba(255,255,255,0.06)_44%,transparent_72%)]"
+            className="absolute inset-x-0 bottom-12 mx-auto h-[62dvh] sm:h-[68vh] w-[min(92vw,640px)] bg-[radial-gradient(circle_at_50%_46%,rgba(255,255,255,0.22)_0%,rgba(255,255,255,0.06)_44%,transparent_72%)]"
           />
           <div className="relative h-full w-[min(92vw,520px)]">
             <Image

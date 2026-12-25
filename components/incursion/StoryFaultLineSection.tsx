@@ -14,7 +14,7 @@ export function StoryFaultLineSection() {
   return (
     <section
       id="story"
-      className="relative z-10 px-4 sm:px-12 pb-20 sm:pb-28 pt-8 sm:pt-10 text-[#090909]"
+      className="relative z-10 w-full overflow-x-clip px-4 sm:px-12 pb-20 sm:pb-28 pt-8 sm:pt-10 text-[#090909]"
     >
       <div className="mx-auto max-w-[1360px]">
         {/* FAULT LINE HEADER */}
