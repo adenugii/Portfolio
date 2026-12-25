@@ -1,425 +1,733 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { 
-  ArrowLeft, ExternalLink, Github, Layers, Zap, AlertTriangle, 
-  CheckCircle2, ChevronRight, HelpCircle, ChevronLeft, Layout, 
-  GitBranch, Terminal, Cpu, Flag, Youtube 
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
+  Code2,
 } from "lucide-react";
-import { motion, Variants, AnimatePresence } from "framer-motion";
-
-// IMPORT ICONS
-import { 
-  SiJavascript, SiTypescript, SiReact, SiNextdotjs, 
-  SiTailwindcss, SiFramer, SiHtml5, SiCss3, 
-  SiNodedotjs, SiFirebase, SiKotlin, SiJetpackcompose, 
-  SiSolidity, SiPostman, SiAndroid, SiGreensock, 
-  SiDocker, SiGit, SiLeaflet, SiExpress, SiMongodb
+import {
+  SiJavascript,
+  SiTypescript,
+  SiReact,
+  SiNextdotjs,
+  SiTailwindcss,
+  SiFramer,
+  SiHtml5,
+  SiCss3,
+  SiNodedotjs,
+  SiFirebase,
+  SiKotlin,
+  SiJetpackcompose,
+  SiSolidity,
+  SiPostman,
+  SiAndroid,
+  SiGreensock,
+  SiDocker,
+  SiGit,
+  SiLeaflet,
+  SiExpress,
+  SiMongodb,
+  SiNuxtdotjs,
+  SiVuedotjs,
 } from "react-icons/si";
+import { PROJECTS, type ProjectItem } from "@/lib/content";
+import { createInitialIncursionState } from "@/components/incursion/incursion-state";
+import { IncursionSplashSmoke } from "@/components/incursion/IncursionSplashSmoke";
+import { IncursionGalaxy } from "@/components/incursion/IncursionGalaxy";
+import { IncursionNav } from "@/components/incursion/IncursionNav";
 
-// Components
-import Navbar from "@/components/layout/Navbar";
-import { BackgroundGrid } from "@/components/ui/BackgroundGrid";
+gsap.registerPlugin(ScrollTrigger);
 
-// --- ICON MAPPING ---
 const ICON_MAP: Record<string, React.ElementType> = {
-  "SiNextdotjs": SiNextdotjs,
-  "SiGreensock": SiGreensock,
-  "SiTailwindcss": SiTailwindcss,
-  "SiReact": SiReact,
-  "SiKotlin": SiKotlin,
-  "SiJetpackcompose": SiJetpackcompose,
-  "SiAndroid": SiAndroid,
-  "SiFirebase": SiFirebase,
-  "SiSolidity": SiSolidity,
-  "SiJavascript": SiJavascript,
-  "SiHtml5": SiHtml5,
-  "SiCss3": SiCss3,
-  "SiNodedotjs": SiNodedotjs,
-  "SiPostman": SiPostman,
-  "SiDocker": SiDocker,
-  "SiGit": SiGit,
-  "SiLeaflet": SiLeaflet,
-  "SiExpress": SiExpress,
-  "SiMongodb": SiMongodb
+  SiNextdotjs,
+  SiNuxtdotjs,
+  SiVuedotjs,
+  SiGreensock,
+  SiTailwindcss,
+  SiFramer,
+  SiReact,
+  SiTypescript,
+  SiKotlin,
+  SiJetpackcompose,
+  SiAndroid,
+  SiFirebase,
+  SiSolidity,
+  SiJavascript,
+  SiHtml5,
+  SiCss3,
+  SiNodedotjs,
+  SiPostman,
+  SiDocker,
+  SiGit,
+  SiLeaflet,
+  SiExpress,
+  SiMongodb,
 };
 
-interface Project {
-  title: string;
-  slug: string;
-  description: string;
-  tags: string[];
-  link: string;
-  repo?: string;
-  video?: string; // TAMBAHAN: Optional Video Link
-  gradient: string;
-  award?: string;
-  detail: {
-    shortOverview: string;
-    problem: string;
-    solution: string;
-    features: string[];
-    techStack: { name: string; icon: string; purpose: string }[];
-    process: { title: string; description: string }[];
-    challenges: { title: string; description: string }[];
-    results: string;
-    images: string[];
-  }
-}
+export default function ProjectDetailContent({
+  project,
+}: {
+  project: ProjectItem;
+}) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const lightZoneRef = useRef<HTMLDivElement>(null);
+  const finaleRef = useRef<HTMLDivElement>(null);
 
-export default function ProjectDetailContent({ project }: { project: Project }) {
-  
+  // Start Detail Page inside the Black World (white interactive smoke & stars),
+  // flip to White World across the Collision Brief + Fault Line, then back to Black World for the Finale!
+  const stateRef = useRef({
+    ...createInitialIncursionState(),
+    invert: 1,
+    planetsStrength: 0,
+    orbStrength: 0,
+  });
+
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [monochromePreview, setMonochromePreview] = useState(false);
 
-  const projectImages = project.detail.images || [];
-  const imageCount = projectImages.length;
-  const currentImageUrl = projectImages[activeImageIndex] || null;
+  const images = project.detail.images || [];
+  const imageCount = images.length;
+  const currentImage = images[activeImageIndex] || null;
+
+  const currentIdx = PROJECTS.findIndex((p) => p.slug === project.slug);
+  const nextProject = PROJECTS[(currentIdx + 1) % PROJECTS.length];
+  const formattedTotal = String(PROJECTS.length).padStart(2, "0");
+
+  const triggerBurst = useCallback(() => {
+    stateRef.current.burstNonce += 1;
+  }, []);
 
   const handleNext = () => {
-    setActiveImageIndex((prevIndex) => (prevIndex + 1) % imageCount);
+    setActiveImageIndex((prev) => (prev + 1) % imageCount);
+    triggerBurst();
   };
 
   const handlePrev = () => {
-    setActiveImageIndex((prevIndex) => (prevIndex - 1 + imageCount) % imageCount);
+    setActiveImageIndex((prev) => (prev - 1 + imageCount) % imageCount);
+    triggerBurst();
   };
 
-  const fadeInUp: Variants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: { 
-      opacity: 1, 
-      y: 0, 
-      transition: { duration: 0.6, ease: "easeOut" } 
-    }
-  };
+  useEffect(() => {
+    const prefersReduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    if (prefersReduced) return;
 
-  const staggerContainer: Variants = {
-    hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { staggerChildren: 0.1 } }
-  };
+    const ctx = gsap.context(() => {
+      ScrollTrigger.create({
+        trigger: rootRef.current,
+        start: "top top",
+        end: "bottom bottom",
+        onUpdate: (self) => {
+          stateRef.current.velocity = self.getVelocity();
+        },
+      });
 
-  const navBtnBase = "absolute top-1/2 -translate-y-1/2 z-20 p-2 rounded-full border shadow-lg backdrop-blur-md transition-all duration-300 transform hover:scale-110 active:scale-95";
-  const navBtnStyle = `${navBtnBase} bg-white/90 dark:bg-zinc-800/90 border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 hover:bg-white dark:hover:bg-zinc-700`;
+      // Flip Black World -> White World entering the Bipolar Collision Brief & Fault Line
+      if (lightZoneRef.current) {
+        ScrollTrigger.create({
+          trigger: lightZoneRef.current,
+          start: "top 72%",
+          end: "top 22%",
+          scrub: true,
+          onUpdate: (self) => {
+            stateRef.current.invert = 1 - self.progress;
+          },
+        });
+      }
+
+      // Flip White World -> Black World entering the Outcome & Next Incursion Finale
+      if (finaleRef.current) {
+        ScrollTrigger.create({
+          trigger: finaleRef.current,
+          start: "top 75%",
+          end: "top 25%",
+          scrub: true,
+          onUpdate: (self) => {
+            stateRef.current.invert = self.progress;
+          },
+        });
+      }
+
+      // Colliding Left/Right reveal slabs
+      gsap.fromTo(
+        ".detail-collide-left",
+        { x: -72, opacity: 0 },
+        {
+          x: 0,
+          opacity: 1,
+          stagger: 0.12,
+          duration: 0.85,
+          ease: "power3.out",
+          scrollTrigger: {
+            trigger: ".detail-bipolar-brief",
+            start: "top 82%",
+            toggleActions: "play none none reverse",
+          },
+        }
+      );
+
+      gsap.fromTo(
+        ".detail-collide-right",
+        { x: 72, opacity: 0 },
+        {
+          x: 0,
+          opacity: 1,
+          stagger: 0.12,
+          duration: 0.85,
+          ease: "power3.out",
+          scrollTrigger: {
+            trigger: ".detail-bipolar-brief",
+            start: "top 82%",
+            toggleActions: "play none none reverse",
+          },
+        }
+      );
+
+      gsap.fromTo(
+        ".fault-left",
+        { x: -64, opacity: 0 },
+        {
+          x: 0,
+          opacity: 1,
+          stagger: 0.12,
+          duration: 0.8,
+          ease: "power3.out",
+          scrollTrigger: {
+            trigger: ".detail-fault-line",
+            start: "top 80%",
+            toggleActions: "play none none reverse",
+          },
+        }
+      );
+
+      gsap.fromTo(
+        ".fault-right",
+        { x: 64, opacity: 0 },
+        {
+          x: 0,
+          opacity: 1,
+          stagger: 0.12,
+          duration: 0.8,
+          ease: "power3.out",
+          scrollTrigger: {
+            trigger: ".detail-fault-line",
+            start: "top 80%",
+            toggleActions: "play none none reverse",
+          },
+        }
+      );
+    }, rootRef);
+
+    return () => ctx.revert();
+  }, []);
 
   return (
-    <main className="relative min-h-screen bg-white dark:bg-zinc-950 overflow-hidden selection:bg-blue-100 dark:selection:bg-blue-900/30">
-      <div className="fixed inset-0 z-0 pointer-events-auto opacity-40">
-        <BackgroundGrid />
-      </div>
+    <div ref={rootRef} className="relative min-h-screen">
+      {/* LIVE INTERACTIVE SPLASH SMOKE & GALAXY BACKDROP */}
+      <IncursionSplashSmoke stateRef={stateRef} />
+      <IncursionGalaxy stateRef={stateRef} />
 
-      <div className="relative z-10">
-        <Navbar />
+      {/* UNIFIED TWIN-ORB INCURSION NAVIGATION */}
+      <IncursionNav
+        mode="detail"
+        onTriggerBurst={triggerBurst}
+        projectIndex={project.id}
+        totalProjects={formattedTotal}
+        nextProject={
+          nextProject
+            ? { title: nextProject.title, slug: nextProject.slug }
+            : undefined
+        }
+      />
 
-        <article className="px-6 pt-32 pb-24 max-w-6xl mx-auto">
-          
-          {/* Breadcrumb / Back Navigation */}
-          <motion.div 
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            className="mb-8 flex items-center gap-2 text-sm text-zinc-500"
-          >
-            <Link href="/#projects" className="hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors flex items-center gap-1 group">
-              <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" /> Projects
-            </Link>
-            <ChevronRight className="w-3 h-3 opacity-50" />
-            <span className="text-zinc-900 dark:text-zinc-100 font-medium truncate">{project.title}</span>
-          </motion.div>
+      {/* ================================================================
+          ACT I (BLACK WORLD): COLLISION DOSSIER HERO & FRACTURE VIEWPORT
+         ================================================================ */}
+      <section className="relative z-10 px-6 sm:px-12 pt-28 sm:pt-36 pb-20 text-white">
+        <div className="mx-auto max-w-[1360px]">
+          {/* Index & Award Seam */}
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/25 pb-5">
+            <div className="flex items-center gap-4">
+              <span className="font-mono text-xs uppercase tracking-[0.2em] text-white/55">
+                DOSSIER {project.id} / {formattedTotal}
+              </span>
+              <span className="h-1.5 w-1.5 rotate-45 bg-white" />
+              <span className="font-mono text-xs uppercase tracking-[0.18em] text-white/75">
+                {project.year}
+              </span>
+            </div>
 
-          <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="space-y-24">
-            
-            {/* 1. HERO HEADER + OVERVIEW + GALLERY (ID: OVERVIEW) */}
-            <motion.div id="overview" variants={fadeInUp} className="scroll-mt-32 space-y-8">
-               
-               {/* Header Content */}
-               <div className="space-y-8 pb-12 border-b border-zinc-200 dark:border-zinc-800">
-                   <div className="flex flex-wrap items-center gap-3">
-                      {project.award && (
-                         <div className="px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 text-xs font-bold flex items-center gap-2 border border-amber-200 dark:border-amber-700/50 shadow-sm">
-                            {project.award}
-                         </div>
-                      )}
-                      {project.tags.map(tag => (
-                         <span key={tag} className="px-3 py-1 text-xs font-medium rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700">
-                            {tag}
-                         </span>
-                      ))}
-                   </div>
+            {project.award && (
+              <span className="bg-[#F6F6F6] px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#090909]">
+                {project.award}
+              </span>
+            )}
+          </div>
 
-                   <div className="space-y-6">
-                     <h1 className="text-4xl md:text-7xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50 leading-tight">
-                        {project.title}
-                     </h1>
-                     <p className="text-lg md:text-xl text-zinc-600 dark:text-zinc-400 leading-relaxed max-w-4xl">
-                        {project.detail.shortOverview}
-                     </p>
-                   </div>
+          {/* Monumental Title & Overview */}
+          <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-end">
+            <div className="lg:col-span-8">
+              <h1 className="font-display text-[clamp(2.8rem,7.5vw,6.8rem)] font-black uppercase leading-[0.9] tracking-[-0.045em] text-white">
+                {project.title}
+              </h1>
+            </div>
+            <div className="lg:col-span-4">
+              <p className="text-sm sm:text-base leading-relaxed text-white/75">
+                {project.detail.shortOverview}
+              </p>
+            </div>
+          </div>
 
-                   {/* --- ACTION BUTTONS (DYNAMIC) --- */}
-                   <div className="flex flex-wrap gap-4">
-                      {/* Live Demo Button - Only if link exists and is not '#' */}
-                      {project.link && project.link !== "#" && (
-                        <a href={project.link} target="_blank" className="flex items-center gap-2 px-6 py-3 bg-zinc-900 dark:bg-white text-white dark:text-black rounded-full font-bold hover:scale-105 transition-transform shadow-lg shadow-zinc-200 dark:shadow-zinc-900/20">
-                           Live Demo <ExternalLink className="w-4 h-4" />
-                        </a>
-                      )}
-                      
-                      {/* Source Code Button - Only if repo exists and is not '#' */}
-                      {project.repo && project.repo !== "#" && (
-                        <a href={project.repo} target="_blank" className="flex items-center gap-2 px-6 py-3 border border-zinc-200 dark:border-zinc-800 rounded-full font-bold text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors">
-                           Source Code <Github className="w-4 h-4" />
-                        </a>
-                      )}
+          {/* Sharp Architectural Metadata + Action Monolith Bar */}
+          <div className="mt-12 grid grid-cols-2 border border-white/25 bg-[#090909]/85 backdrop-blur-md sm:grid-cols-4 lg:grid-cols-12">
+            <div className="border-b border-r border-white/20 p-5 lg:col-span-2 lg:border-b-0">
+              <span className="block font-mono text-[10px] uppercase tracking-[0.18em] text-white/45">
+                Role
+              </span>
+              <span className="mt-1.5 block text-xs sm:text-sm font-semibold text-white">
+                {project.role}
+              </span>
+            </div>
+            <div className="border-b border-white/20 p-5 sm:border-r lg:col-span-2 lg:border-b-0">
+              <span className="block font-mono text-[10px] uppercase tracking-[0.18em] text-white/45">
+                Context
+              </span>
+              <span className="mt-1.5 block text-xs sm:text-sm font-semibold text-white">
+                {project.clientOrContext}
+              </span>
+            </div>
+            <div className="border-r border-white/20 p-5 lg:col-span-2">
+              <span className="block font-mono text-[10px] uppercase tracking-[0.18em] text-white/45">
+                Timeline
+              </span>
+              <span className="mt-1.5 block text-xs sm:text-sm font-semibold text-white">
+                {project.timeline}
+              </span>
+            </div>
+            <div className="p-5 lg:col-span-2 lg:border-r lg:border-white/20">
+              <span className="block font-mono text-[10px] uppercase tracking-[0.18em] text-white/45">
+                Category
+              </span>
+              <span className="mt-1.5 block text-xs sm:text-sm font-semibold text-white">
+                {project.category}
+              </span>
+            </div>
 
-                      {/* Presentation Video Button - Only if video exists */}
-                      {project.video && (
-                         <a href={project.video} target="_blank" className="flex items-center gap-2 px-6 py-3 bg-red-600 text-white rounded-full font-bold hover:scale-105 transition-transform shadow-lg shadow-red-200 dark:shadow-red-900/20">
-                            Watch Video <Youtube className="w-5 h-5" />
-                         </a>
-                      )}
-                   </div>
-               </div>
+            {/* Direct Action Buttons */}
+            <div className="col-span-2 flex flex-wrap items-stretch border-t border-white/20 sm:col-span-4 lg:col-span-4 lg:border-t-0">
+              {project.link && project.link !== "#" && (
+                <a
+                  href={project.link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex flex-1 items-center justify-center gap-2 bg-[#F6F6F6] px-5 py-4 text-xs font-bold uppercase tracking-[0.16em] text-[#090909] transition-colors hover:bg-white/85"
+                >
+                  <span>Live Site</span>
+                  <ArrowUpRight className="h-4 w-4" />
+                </a>
+              )}
+              {project.repo && project.repo !== "#" && (
+                <a
+                  href={project.repo}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex flex-1 items-center justify-center gap-2 border-l border-white/20 px-5 py-4 text-xs font-bold uppercase tracking-[0.16em] text-white transition-colors hover:bg-[#F6F6F6] hover:text-[#090909]"
+                >
+                  <span>Source</span>
+                  <ArrowUpRight className="h-4 w-4" />
+                </a>
+              )}
+              {project.video && (
+                <a
+                  href={project.video}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex flex-1 items-center justify-center gap-2 border-l border-white/20 px-5 py-4 text-xs font-bold uppercase tracking-[0.16em] text-white transition-colors hover:bg-[#F6F6F6] hover:text-[#090909]"
+                >
+                  <span>Video</span>
+                  <ArrowUpRight className="h-4 w-4" />
+                </a>
+              )}
+            </div>
+          </div>
 
-               {/* Gallery Section */}
-               <div className="space-y-6">
-                  <div className="relative group">
-                      {imageCount > 1 && (
-                        <>
-                          <button onClick={handlePrev} className={`${navBtnStyle} left-2 md:-left-16`}>
-                              <ChevronLeft className="w-5 h-5" />
-                          </button>
-                          <button onClick={handleNext} className={`${navBtnStyle} right-2 md:-right-16`}>
-                              <ChevronRight className="w-5 h-5" />
-                          </button>
-                        </>
-                      )}
+          {/* KEY METRICS STRIP */}
+          {project.metrics.length > 0 && (
+            <div className="mt-4 grid grid-cols-1 gap-px bg-white/20 border border-white/20 sm:grid-cols-3">
+              {project.metrics.map((metric) => (
+                <div
+                  key={metric.label}
+                  className="flex items-baseline justify-between bg-[#090909]/90 px-6 py-4"
+                >
+                  <span className="font-display text-xl sm:text-2xl font-bold text-white">
+                    {metric.value}
+                  </span>
+                  <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-white/55">
+                    {metric.label}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
 
-                      <div className={`aspect-video w-full rounded-3xl overflow-hidden border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 relative shadow-2xl shadow-zinc-200/50 dark:shadow-black/50 select-none ring-1 ring-zinc-900/5 dark:ring-white/10`}>
-                        {currentImageUrl ? (
-                            <AnimatePresence mode="wait">
-                                <motion.div
-                                    key={activeImageIndex}
-                                    initial={{ opacity: 0 }}
-                                    animate={{ opacity: 1 }}
-                                    exit={{ opacity: 0 }}
-                                    transition={{ duration: 0.4 }}
-                                    className="relative w-full h-full"
-                                >
-                                    <Image 
-                                        src={currentImageUrl} 
-                                        alt={`${project.title} Screenshot ${activeImageIndex + 1}`}
-                                        fill
-                                        className="object-cover object-top"
-                                        priority
-                                    />
-                                </motion.div>
-                            </AnimatePresence>
-                        ) : (
-                            <div className="absolute inset-0 flex items-center justify-center flex-col gap-4 text-zinc-400">
-                                <span className="p-4 rounded-full bg-zinc-200 dark:bg-zinc-800">
-                                  <Layout className="w-8 h-8" />
-                                </span>
-                                <span className="font-mono text-sm">No Preview Available</span>
-                            </div>
-                        )}
-                      </div>
-                  </div>
-                  
-                  {/* Thumbnails */}
+          {/* FRACTURE VISUAL SHOWCASE OR ENTERPRISE ARCHITECTURE BLUEPRINT */}
+          <div className="mt-12">
+            {currentImage ? (
+              <div className="border-2 border-white/30 bg-[#090909]/90">
+                {/* Stage Top Control Bar */}
+                <div className="flex items-center justify-between border-b border-white/20 px-5 py-3">
+                  <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-white/60">
+                    PLATE {String(activeImageIndex + 1).padStart(2, "0")} /{" "}
+                    {String(imageCount).padStart(2, "0")}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setMonochromePreview((v) => !v)}
+                    className="border border-white/30 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-white transition-colors hover:bg-white hover:text-[#090909] cursor-pointer"
+                  >
+                    {monochromePreview ? "Mode: Monochrome" : "Mode: Full Color"}
+                  </button>
+                </div>
+
+                {/* Main Viewport */}
+                <div className="relative aspect-video w-full overflow-hidden bg-black">
+                  <Image
+                    key={`${project.slug}-${activeImageIndex}`}
+                    src={currentImage}
+                    alt={`${project.title} frame ${activeImageIndex + 1}`}
+                    fill
+                    priority
+                    sizes="100vw"
+                    className={`object-cover object-top transition-all duration-500 ${
+                      monochromePreview
+                        ? "grayscale contrast-125"
+                        : "grayscale-0 contrast-100"
+                    }`}
+                  />
+
                   {imageCount > 1 && (
-                      <div className="
-                        flex gap-3 overflow-x-auto pb-4 pt-2 px-1 justify-center
-                        scrollbar-thin scrollbar-color-zinc-300 dark:scrollbar-color-zinc-700
-                        [&::-webkit-scrollbar]:h-1.5
-                        [&::-webkit-scrollbar-track]:bg-transparent
-                        [&::-webkit-scrollbar-thumb]:bg-zinc-300
-                        [&::-webkit-scrollbar-thumb]:dark:bg-zinc-700
-                        [&::-webkit-scrollbar-thumb]:rounded-full
-                      ">
-                          {projectImages.map((img, idx) => (
-                              <button
-                                key={idx}
-                                onClick={() => setActiveImageIndex(idx)}
-                                className={`relative w-16 h-12 md:w-24 md:h-16 flex-shrink-0 rounded-lg overflow-hidden border transition-all duration-300 ${
-                                    activeImageIndex === idx 
-                                    ? "border-zinc-900 dark:border-zinc-100 ring-2 ring-zinc-900/10 dark:ring-white/10 opacity-100 scale-105" 
-                                    : "border-zinc-200 dark:border-zinc-800 opacity-60 hover:opacity-100 grayscale hover:grayscale-0"
-                                }`}
-                              >
-                                  <Image src={img} alt={`Thumb ${idx}`} fill className="object-cover" />
-                              </button>
-                          ))}
-                      </div>
+                    <>
+                      <button
+                        type="button"
+                        onClick={handlePrev}
+                        aria-label="Previous plate"
+                        className="absolute left-4 top-1/2 -translate-y-1/2 flex h-12 w-12 items-center justify-center border border-white/40 bg-[#090909]/85 text-white transition-colors hover:bg-[#F6F6F6] hover:text-[#090909] cursor-pointer"
+                      >
+                        <ChevronLeft className="h-5 w-5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleNext}
+                        aria-label="Next plate"
+                        className="absolute right-4 top-1/2 -translate-y-1/2 flex h-12 w-12 items-center justify-center border border-white/40 bg-[#090909]/85 text-white transition-colors hover:bg-[#F6F6F6] hover:text-[#090909] cursor-pointer"
+                      >
+                        <ChevronRight className="h-5 w-5" />
+                      </button>
+                    </>
                   )}
-               </div>
+                </div>
 
-               {/* Problem Solution */}
-               <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12 mt-12">
-                  <div className="relative p-8 rounded-3xl bg-zinc-50 dark:bg-zinc-900/30 border border-zinc-200 dark:border-zinc-800/50 hover:border-red-200 dark:hover:border-red-900/30 transition-colors group">
-                      <div className="flex items-center gap-4 mb-6">
-                        <div className="p-2.5 bg-red-100/50 dark:bg-red-900/20 rounded-xl text-red-600 dark:text-red-400 group-hover:scale-110 transition-transform">
-                            <AlertTriangle className="w-5 h-5" />
-                        </div>
-                        <h2 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">The Challenge</h2>
-                      </div>
-                      <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed text-lg">
-                        {project.detail.problem}
+                {/* Sharp Filmstrip Thumbnails */}
+                {imageCount > 1 && (
+                  <div className="grid grid-cols-3 gap-px border-t border-white/20 bg-white/20 sm:grid-cols-6">
+                    {images.map((img, idx) => (
+                      <button
+                        key={img}
+                        type="button"
+                        onClick={() => {
+                          setActiveImageIndex(idx);
+                          triggerBurst();
+                        }}
+                        className={`relative aspect-[16/9] overflow-hidden bg-black transition-all cursor-pointer ${
+                          activeImageIndex === idx
+                            ? "opacity-100 ring-2 ring-inset ring-white"
+                            : "opacity-45 hover:opacity-85"
+                        }`}
+                      >
+                        <Image
+                          src={img}
+                          alt={`Thumbnail ${idx + 1}`}
+                          fill
+                          sizes="200px"
+                          className="object-cover object-top grayscale hover:grayscale-0 transition-all"
+                        />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : project.architectureDiagram ? (
+              <div className="border-2 border-white/30 bg-[#090909]/92 p-7 sm:p-10">
+                <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-white/20 pb-5">
+                  <div>
+                    <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-white/50">
+                      SYSTEM ARCHITECTURE BLUEPRINT
+                    </span>
+                    <h2 className="mt-1 font-display text-2xl sm:text-4xl font-bold text-white">
+                      {project.architectureDiagram.title}
+                    </h2>
+                  </div>
+                  <span className="h-3 w-3 rotate-45 bg-white" />
+                </div>
+
+                <p className="mt-4 max-w-3xl text-sm sm:text-base text-white/70">
+                  {project.architectureDiagram.subtitle}
+                </p>
+
+                <div className="mt-8 grid grid-cols-1 gap-px bg-white/20 border border-white/20 sm:grid-cols-2 lg:grid-cols-4">
+                  {project.architectureDiagram.nodes.map((node) => (
+                    <div key={node.step} className="bg-[#090909] p-6">
+                      <span className="font-mono text-xs tracking-widest text-white/45">
+                        {node.step}
+                      </span>
+                      <h3 className="mt-2 font-display text-lg font-bold text-white">
+                        {node.label}
+                      </h3>
+                      <p className="mt-1.5 text-xs leading-relaxed text-white/65">
+                        {node.sub}
                       </p>
-                  </div>
-
-                  <div className="relative p-8 rounded-3xl bg-zinc-50 dark:bg-zinc-900/30 border border-zinc-200 dark:border-zinc-800/50 hover:border-emerald-200 dark:hover:border-emerald-900/30 transition-colors group">
-                      <div className="flex items-center gap-4 mb-6">
-                        <div className="p-2.5 bg-emerald-100/50 dark:bg-emerald-900/20 rounded-xl text-emerald-600 dark:text-emerald-400 group-hover:scale-110 transition-transform">
-                            <CheckCircle2 className="w-5 h-5" />
-                        </div>
-                        <h2 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">The Solution</h2>
-                      </div>
-                      <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed text-lg">
-                        {project.detail.solution}
-                      </p>
-                  </div>
-               </div>
-            </motion.div>
-
-            {/* 2. KEY FEATURES (ID: FEATURES) */}
-            <motion.div id="features" variants={fadeInUp} className="scroll-mt-32 space-y-8">
-               <div className="flex items-center gap-3 pb-2 border-b border-zinc-100 dark:border-zinc-800">
-                   <Zap className="w-6 h-6 text-amber-500" />
-                   <h2 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Key Features</h2>
-               </div>
-               
-               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {project.detail.features.map((feature, i) => (
-                     <div key={i} className="flex gap-4 p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 shadow-sm hover:shadow-md transition-shadow">
-                        <div className="mt-1 w-8 h-8 rounded-full bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center text-blue-600 dark:text-blue-400 shrink-0 font-bold text-sm border border-blue-100 dark:border-blue-800">
-                           {i + 1}
-                        </div>
-                        <span className="text-zinc-700 dark:text-zinc-300 font-medium leading-snug">
-                           {feature}
-                        </span>
-                     </div>
+                    </div>
                   ))}
-               </div>
-            </motion.div>
+                </div>
 
-            {/* 3. TECH STACK (ID: TECH) */}
-            <motion.div id="tech" variants={fadeInUp} className="scroll-mt-32 space-y-8">
-               <div className="flex items-center gap-3 pb-2 border-b border-zinc-100 dark:border-zinc-800">
-                   <Layers className="w-6 h-6 text-zinc-900 dark:text-zinc-100" />
-                   <h2 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Technology Stack</h2>
-               </div>
-               
-               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  {project.detail.techStack.map((tech, idx) => {
-                     const IconComponent = ICON_MAP[tech.icon] || HelpCircle;
-                     return (
-                       <div key={idx} className="group p-5 rounded-2xl bg-zinc-50 dark:bg-zinc-900/30 border border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-600 transition-all">
-                          <div className="flex items-start justify-between mb-4">
-                             <div className="p-2.5 rounded-xl bg-white dark:bg-zinc-800 shadow-sm group-hover:scale-110 transition-transform">
-                                <IconComponent className="w-6 h-6 text-zinc-900 dark:text-white" />
-                             </div>
-                          </div>
-                          <h3 className="font-bold text-zinc-900 dark:text-zinc-100 mb-2">{tech.name}</h3>
-                          <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
-                             {tech.purpose}
-                          </p>
-                       </div>
-                     );
-                  })}
-               </div>
-            </motion.div>
+                <pre className="mt-7 overflow-x-auto border-l-4 border-white bg-white/[0.04] p-5 font-mono text-xs leading-relaxed text-white/85">
+                  {project.architectureDiagram.payloadPreview}
+                </pre>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      </section>
 
-            {/* 4. DEVELOPMENT PROCESS (ID: PROCESS) */}
-            <motion.div id="process" variants={fadeInUp} className="scroll-mt-32 space-y-12">
-                <div className="flex items-center gap-3 pb-2 border-b border-zinc-100 dark:border-zinc-800 justify-center">
-                   <GitBranch className="w-6 h-6 text-zinc-900 dark:text-zinc-100" />
-                   <h2 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Development Process</h2>
-               </div>
+      {/* ================================================================
+          ACT II (WHITE WORLD): BIPOLAR BRIEF + TECH MATRIX + FAULT LINE
+         ================================================================ */}
+      <div
+        ref={lightZoneRef}
+        className="relative z-10 px-6 sm:px-12 py-24 sm:py-32 text-[#090909]"
+      >
+        <div className="mx-auto max-w-[1360px] space-y-24">
+          {/* BIPOLAR COLLISION BRIEF: CHALLENGE (BLACK MATTER) × ARCHITECTURE (WHITE MATTER) */}
+          <div className="detail-bipolar-brief grid grid-cols-1 border-2 border-[#090909] lg:grid-cols-12">
+            <div className="detail-collide-left bg-[#090909] p-8 sm:p-12 text-[#F6F6F6] lg:col-span-6">
+              <div className="flex items-center justify-between border-b border-white/20 pb-4">
+                <span className="font-mono text-xs uppercase tracking-[0.2em] text-white/55">
+                  01 · FRICTION
+                </span>
+                <span className="h-2.5 w-2.5 rotate-45 bg-white" />
+              </div>
+              <h2 className="mt-6 font-display text-3xl sm:text-4xl font-bold uppercase tracking-[-0.03em]">
+                The Challenge
+              </h2>
+              <p className="mt-5 text-base leading-relaxed text-white/80">
+                {project.detail.problem}
+              </p>
+            </div>
 
-               <div className="relative">
-                  <div className="absolute left-8 md:left-1/2 top-0 bottom-0 w-px bg-zinc-200 dark:bg-zinc-800 -translate-x-1/2" />
+            <div className="detail-collide-right border-t-2 border-[#090909] bg-[#F6F6F6]/94 p-8 sm:p-12 text-[#090909] lg:col-span-6 lg:border-l-2 lg:border-t-0">
+              <div className="flex items-center justify-between border-b border-[#090909]/20 pb-4">
+                <span className="font-mono text-xs uppercase tracking-[0.2em] text-[#090909]/55">
+                  02 · RESOLUTION
+                </span>
+                <span className="h-2.5 w-2.5 rotate-45 border-2 border-[#090909]" />
+              </div>
+              <h2 className="mt-6 font-display text-3xl sm:text-4xl font-bold uppercase tracking-[-0.03em]">
+                The Architecture
+              </h2>
+              <p className="mt-5 text-base leading-relaxed text-[#090909]/80">
+                {project.detail.solution}
+              </p>
+            </div>
+          </div>
 
-                  <div className="space-y-12 md:space-y-24 py-4">
-                     {project.detail.process.map((step, i) => {
-                        const isEven = i % 2 === 0;
-                        return (
-                           <motion.div 
-                              key={i}
-                              initial={{ opacity: 0, y: 30 }}
-                              whileInView={{ opacity: 1, y: 0 }}
-                              viewport={{ once: true, margin: "-100px" }}
-                              transition={{ duration: 0.6, delay: 0.1 }}
-                              className={`relative flex flex-col md:flex-row items-center md:justify-between w-full group ${isEven ? "md:flex-row-reverse" : ""}`}
-                           >
-                              <div className="w-full md:w-[42%] pl-16 md:pl-0">
-                                 <div className={`space-y-3 ${isEven ? "md:text-left" : "md:text-right"}`}>
-                                    <div className={`flex items-center gap-3 ${isEven ? "md:flex-row" : "md:flex-row-reverse"}`}>
-                                       <span className="text-6xl font-bold text-zinc-200 dark:text-zinc-800/50 leading-none">0{i+1}</span>
-                                       <h3 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">
-                                          {step.title}
-                                       </h3>
-                                    </div>
-                                    <p className="text-zinc-600 dark:text-zinc-400 text-base leading-relaxed">
-                                       {step.description}
-                                    </p>
-                                 </div>
-                              </div>
-
-                              <div className="absolute left-8 md:left-1/2 -translate-x-1/2 w-5 h-5 rounded-full border-4 border-white dark:border-zinc-950 bg-blue-500 shadow-md z-10 group-hover:scale-150 transition-transform duration-300" />
-                              
-                              <div className="hidden md:block w-[42%]" />
-                           </motion.div>
-                        );
-                     })}
+          {/* KEY CAPABILITIES BAR */}
+          {project.detail.features.length > 0 && (
+            <div>
+              <div className="mb-6 flex items-baseline justify-between border-b border-[#090909]/25 pb-3">
+                <h2 className="font-display text-2xl sm:text-3xl font-bold uppercase tracking-[-0.02em]">
+                  Key{" "}
+                  <span className="font-serif italic font-normal lowercase">
+                    capabilities
+                  </span>
+                </h2>
+                <span className="font-mono text-xs uppercase tracking-widest text-[#090909]/55">
+                  0{project.detail.features.length} MODULES
+                </span>
+              </div>
+              <div className="grid grid-cols-1 gap-px bg-[#090909] border-2 border-[#090909] sm:grid-cols-2 lg:grid-cols-4">
+                {project.detail.features.map((feat, idx) => (
+                  <div
+                    key={feat}
+                    className="group bg-[#F6F6F6]/95 p-6 transition-colors duration-300 hover:bg-[#090909] hover:text-[#F6F6F6]"
+                  >
+                    <span className="font-mono text-[11px] opacity-50">
+                      0{idx + 1}
+                    </span>
+                    <p className="mt-3 font-display text-base sm:text-lg font-bold leading-snug">
+                      {feat}
+                    </p>
                   </div>
-               </div>
-            </motion.div>
+                ))}
+              </div>
+            </div>
+          )}
 
-            {/* 5. CHALLENGES & IMPACT */}
-            <motion.div variants={fadeInUp} className="space-y-8 pt-12 border-t border-zinc-100 dark:border-zinc-800">
-                <div className="flex items-center gap-3 pb-2 border-b border-zinc-100 dark:border-zinc-800">
-                   <Terminal className="w-6 h-6 text-zinc-900 dark:text-zinc-100" />
-                   <h2 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Engineering Challenges</h2>
-               </div>
+          {/* CORE TECHNOLOGIES MATRIX (INVERTS ON HOVER) */}
+          <div>
+            <div className="mb-6 flex items-baseline justify-between border-b border-[#090909]/25 pb-3">
+              <h2 className="font-display text-2xl sm:text-3xl font-bold uppercase tracking-[-0.02em]">
+                Core{" "}
+                <span className="font-serif italic font-normal lowercase">
+                  arsenal
+                </span>
+              </h2>
+            </div>
 
-               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {project.detail.challenges.map((challenge, i) => (
-                     <div key={i} className="p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 hover:border-blue-200 dark:hover:border-blue-900/50 transition-all group shadow-sm">
-                        <div className="mb-4">
-                           <div className="w-fit p-2 rounded-lg bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 group-hover:bg-blue-100 dark:group-hover:bg-blue-900/40 transition-colors">
-                              <Cpu className="w-5 h-5" />
-                           </div>
-                        </div>
-                        <h3 className="font-bold text-zinc-900 dark:text-zinc-100 text-lg mb-3">
-                           {challenge.title}
-                        </h3>
-                        <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed text-sm">
-                           {challenge.description}
-                        </p>
-                     </div>
-                  ))}
-               </div>
-            </motion.div>
+            <div className="grid grid-cols-1 gap-px bg-[#090909] border-2 border-[#090909] sm:grid-cols-2 lg:grid-cols-4">
+              {project.detail.techStack.map((tech) => {
+                const IconComponent = ICON_MAP[tech.icon] || Code2;
+                return (
+                  <div
+                    key={tech.name}
+                    className="group bg-[#F6F6F6]/94 p-6 sm:p-7 transition-colors duration-300 hover:bg-[#090909] hover:text-[#F6F6F6]"
+                  >
+                    <IconComponent className="h-5 w-5" />
+                    <h3 className="mt-4 font-display text-lg font-bold">
+                      {tech.name}
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed opacity-75">
+                      {tech.purpose}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
 
-            <motion.div variants={fadeInUp} className="py-16 text-center">
-               <div className="inline-flex items-center justify-center p-3 mb-6 rounded-full bg-zinc-100 dark:bg-zinc-800/50">
-                  <Flag className="w-6 h-6 text-zinc-900 dark:text-zinc-100" />
-               </div>
-               <h2 className="text-3xl md:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-zinc-900 to-zinc-500 dark:from-white dark:to-zinc-500 mb-6 leading-tight max-w-4xl mx-auto">
-                  "{project.detail.results}"
-               </h2>
-               <div className="h-1 w-24 bg-gradient-to-r from-blue-500 to-purple-500 mx-auto rounded-full" />
-            </motion.div>
+          {/* EXECUTION PROCESS × ENGINEERING TRADE-OFFS FAULT LINE */}
+          <div className="detail-fault-line relative">
+            <div className="mb-10 grid grid-cols-1 gap-4 border-b border-[#090909]/25 pb-4 lg:grid-cols-12">
+              <div className="lg:col-span-6">
+                <h2 className="font-display text-2xl sm:text-4xl font-bold uppercase tracking-[-0.03em]">
+                  Execution Process
+                </h2>
+              </div>
+              <div className="lg:col-span-6 lg:text-right">
+                <h2 className="font-serif italic text-2xl sm:text-4xl font-normal text-[#090909]/80">
+                  &amp; Key Trade-offs
+                </h2>
+              </div>
+            </div>
 
-          </motion.div>
-        </article>
-        
-        <footer className="py-8 text-center border-t border-neutral-100 dark:border-neutral-900 bg-white/80 dark:bg-black/80 backdrop-blur-md">
-          <p className="text-neutral-500 text-xs">
-              © {new Date().getFullYear()} Ade Nugroho. All rights reserved.
-          </p>
-        </footer>
+            <div className="relative grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-0">
+              {/* Center Vertical Fault Spine */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 left-1/2 hidden w-[2px] -translate-x-1/2 bg-[#090909] lg:block"
+              />
+
+              {/* Left: Process Steps */}
+              <div className="space-y-5 lg:col-span-6 lg:pr-10">
+                {project.detail.process.map((step, i) => (
+                  <div
+                    key={step.title}
+                    className="fault-left border-2 border-[#090909] border-r-[6px] bg-[#F6F6F6]/95 p-6"
+                  >
+                    <span className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-[#090909]/55">
+                      PHASE 0{i + 1}
+                    </span>
+                    <h3 className="mt-2 font-display text-xl font-bold text-[#090909]">
+                      {step.title}
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-[#090909]/75">
+                      {step.description}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              {/* Right: Solid Jet-Black Trade-off Monoliths */}
+              <div className="space-y-5 lg:col-span-6 lg:pl-10">
+                {project.detail.challenges.map((ch, idx) => (
+                  <div
+                    key={ch.title}
+                    className="fault-right border-2 border-[#090909] border-l-[6px] bg-[#090909] p-6 sm:p-8 text-[#F6F6F6]"
+                  >
+                    <span className="font-mono text-xs uppercase tracking-[0.18em] text-white/50">
+                      CONSTRAINT 0{idx + 1}
+                    </span>
+                    <h3 className="mt-2 font-display text-xl sm:text-2xl font-bold">
+                      {ch.title}
+                    </h3>
+                    <p className="mt-3 text-sm sm:text-base leading-relaxed text-white/75">
+                      {ch.description}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
-    </main>
+
+      {/* ================================================================
+          ACT III (BLACK WORLD): OUTCOME & NEXT CREATION COLLISION PORTAL
+         ================================================================ */}
+      <footer
+        ref={finaleRef}
+        className="relative z-10 px-6 sm:px-12 py-28 sm:py-36 text-white"
+      >
+        <div className="mx-auto max-w-[1360px]">
+          <div className="border-y border-white/25 py-16 text-center">
+            <span className="font-mono text-xs uppercase tracking-[0.22em] text-white/50">
+              MEASURED IMPACT
+            </span>
+            <blockquote className="mx-auto mt-6 max-w-4xl font-serif italic text-[clamp(1.75rem,4vw,3.4rem)] leading-[1.2] text-white">
+              &ldquo;{project.detail.results}&rdquo;
+            </blockquote>
+          </div>
+
+          {nextProject && (
+            <div className="mt-16">
+              <Link
+                href={`/projects/${nextProject.slug}`}
+                onClick={triggerBurst}
+                className="group relative flex flex-col justify-between gap-6 overflow-hidden border-2 border-white bg-[#090909]/85 p-8 sm:p-12 transition-colors duration-400 sm:flex-row sm:items-end"
+              >
+                {/* Center-outward White Collision Shutter */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-[#F6F6F6] origin-center scale-x-0 transition-transform duration-500 ease-out group-hover:scale-x-100"
+                />
+
+                <div className="relative z-10">
+                  <span className="font-mono text-xs uppercase tracking-[0.2em] text-white/55 transition-colors group-hover:text-[#090909]/60">
+                    NEXT INCURSION · {nextProject.id}
+                  </span>
+                  <h2 className="mt-3 font-display text-[clamp(2.2rem,6vw,5.2rem)] font-black uppercase leading-[0.92] tracking-[-0.04em] text-white transition-colors group-hover:text-[#090909]">
+                    {nextProject.title}
+                  </h2>
+                  <p className="mt-2 text-xs uppercase tracking-[0.16em] text-white/60 transition-colors group-hover:text-[#090909]/70">
+                    {nextProject.clientOrContext} · {nextProject.category}
+                  </p>
+                </div>
+
+                <span className="relative z-10 inline-flex h-16 w-16 shrink-0 items-center justify-center border-2 border-white text-white transition-colors group-hover:border-[#090909] group-hover:bg-[#090909] group-hover:text-[#F6F6F6]">
+                  <ArrowRight className="h-6 w-6 transition-transform group-hover:translate-x-1" />
+                </span>
+              </Link>
+            </div>
+          )}
+        </div>
+      </footer>
+    </div>
   );
 }
