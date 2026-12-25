@@ -242,7 +242,8 @@ export function IncursionGalaxy({
     };
 
     const resize = () => {
-      const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+      const isMobile = window.innerWidth < 768;
+      const ratio = Math.min(window.devicePixelRatio || 1, isMobile ? 1.2 : 1.5);
       const w = Math.max(1, Math.round(window.innerWidth * ratio));
       const h = Math.max(1, Math.round(window.innerHeight * ratio));
       if (canvas.width !== w || canvas.height !== h) {
@@ -259,6 +260,16 @@ export function IncursionGalaxy({
     const onPointerDown = () => {
       if (!reduced) state.boost = Math.min(1.4, state.boost + 0.65);
     };
+    const onTouchMove = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (!t) return;
+      pointer.x = t.clientX / Math.max(1, window.innerWidth);
+      pointer.y = 1 - t.clientY / Math.max(1, window.innerHeight);
+      pointer.inside = true;
+    };
+    const onTouchEnd = () => {
+      pointer.inside = false;
+    };
     const onPointerLeave = () => {
       pointer.inside = false;
     };
@@ -267,6 +278,8 @@ export function IncursionGalaxy({
     window.addEventListener("resize", resize);
     window.addEventListener("pointermove", onPointerMove, { passive: true });
     window.addEventListener("pointerdown", onPointerDown, { passive: true });
+    window.addEventListener("touchmove", onTouchMove, { passive: true });
+    window.addEventListener("touchend", onTouchEnd, { passive: true });
     document.documentElement.addEventListener("pointerleave", onPointerLeave);
 
     let raf = 0;
@@ -351,6 +364,8 @@ export function IncursionGalaxy({
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("touchend", onTouchEnd);
       document.documentElement.removeEventListener("pointerleave", onPointerLeave);
       gl.deleteProgram(program);
       gl.deleteBuffer(buffer);

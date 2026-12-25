@@ -394,7 +394,7 @@ export function IncursionExperience() {
       <div>
       <section
         ref={heroPinRef}
-        className="incursion-stage relative z-10 flex h-screen w-full items-center justify-center overflow-hidden"
+        className="incursion-stage relative z-10 flex h-[100svh] w-full items-center justify-center overflow-hidden"
       >
         {/* Detonation Flash */}
         <div
@@ -403,14 +403,14 @@ export function IncursionExperience() {
         />
 
         {/* PHASE A: CLEAN CENTERED TITLE IN THE CHASM BETWEEN THE TWO DISTANT PLANETS (GRAVITY RECEDE ON SCROLL) */}
-        <div className="hero-title-cluster absolute inset-0 z-20 flex flex-col items-center justify-center px-6 text-center">
-          <h1 className="font-display text-[clamp(3rem,8.5vw,7.8rem)] font-black uppercase leading-[0.92] tracking-[-0.04em] text-[#090909] drop-shadow-[0_0_32px_rgba(246,246,246,0.95)] select-none">
+        <div className="hero-title-cluster absolute inset-0 z-20 flex flex-col items-center justify-center px-5 text-center">
+          <h1 className="font-display text-[clamp(2.5rem,11vw,7.8rem)] font-black uppercase leading-[0.92] tracking-[-0.04em] text-[#090909] drop-shadow-[0_0_32px_rgba(246,246,246,0.95)] select-none">
             Ade Nugroho
           </h1>
 
-          <div className="mt-7 flex items-stretch border-2 border-[#090909] bg-[#090909] text-[#F6F6F6] shadow-[0_14px_40px_rgba(0,0,0,0.2)]">
-            <div className="flex items-center px-5 py-2.5 sm:px-7">
-              <span className="font-display text-[11px] sm:text-xs font-bold uppercase tracking-[0.28em] pl-[0.28em]">
+          <div className="mt-6 sm:mt-7 flex items-stretch border-2 border-[#090909] bg-[#090909] text-[#F6F6F6] shadow-[0_14px_40px_rgba(0,0,0,0.2)]">
+            <div className="flex items-center px-4 py-2.5 sm:px-7">
+              <span className="font-display text-[10px] sm:text-xs font-bold uppercase tracking-[0.24em] sm:tracking-[0.28em] pl-[0.24em] sm:pl-[0.28em]">
                 Front-End Engineer
               </span>
             </div>
@@ -418,7 +418,7 @@ export function IncursionExperience() {
               type="button"
               onClick={() => scrollTo("works")}
               aria-label="Scroll to trigger planetary incursion"
-              className="flex w-11 items-center justify-center border-l border-[#F6F6F6]/30 bg-[#F6F6F6] text-[#090909] transition-colors hover:bg-[#090909] hover:text-[#F6F6F6] cursor-pointer"
+              className="flex w-10 sm:w-11 items-center justify-center border-l border-[#F6F6F6]/30 bg-[#F6F6F6] text-[#090909] transition-colors hover:bg-[#090909] hover:text-[#F6F6F6] cursor-pointer"
             >
               <ArrowDown className="h-4 w-4 animate-bounce" />
             </button>
@@ -426,33 +426,33 @@ export function IncursionExperience() {
         </div>
 
         {/* PHASE B (POST-INCURSION): ADE IN BLACK SHIRT RISES BACKLIT BY THE LUMINOUS WHITE ORB */}
-        <div className="portrait-post-impact pointer-events-none absolute inset-x-0 bottom-0 z-20 flex h-[84vh] items-end justify-center opacity-0">
+        <div className="portrait-post-impact pointer-events-none absolute inset-x-0 bottom-0 z-20 flex h-[76svh] sm:h-[84vh] items-end justify-center opacity-0">
           {/* Subtle eclipse backlight halo framing dark shirt silhouette */}
           <div
             aria-hidden="true"
-            className="absolute inset-x-0 bottom-10 mx-auto h-[68vh] w-[min(90vw,640px)] bg-[radial-gradient(circle_at_50%_46%,rgba(255,255,255,0.22)_0%,rgba(255,255,255,0.06)_44%,transparent_72%)]"
+            className="absolute inset-x-0 bottom-10 mx-auto h-[62svh] sm:h-[68vh] w-[min(92vw,640px)] bg-[radial-gradient(circle_at_50%_46%,rgba(255,255,255,0.22)_0%,rgba(255,255,255,0.06)_44%,transparent_72%)]"
           />
-          <div className="relative h-full w-[min(88vw,520px)]">
+          <div className="relative h-full w-[min(92vw,520px)]">
             <Image
               src="/me-black.png"
               alt="Ade Nugroho"
               fill
               priority
-              sizes="(max-width: 768px) 88vw, 520px"
+              sizes="(max-width: 768px) 92vw, 520px"
               className="cutout-eclipse-on-black object-contain object-bottom"
             />
           </div>
         </div>
 
         {/* POST-INCURSION MANIFESTO */}
-        <div className="black-world-manifesto pointer-events-none absolute inset-x-0 bottom-10 sm:bottom-14 z-30 flex flex-col items-center px-6 text-center text-white opacity-0">
-          <p className="max-w-4xl font-display text-[clamp(1.6rem,4vw,3.3rem)] font-medium leading-[1.14] tracking-[-0.025em] drop-shadow-[0_6px_30px_rgba(0,0,0,0.95)]">
+        <div className="black-world-manifesto pointer-events-none absolute inset-x-0 bottom-7 sm:bottom-14 z-30 flex flex-col items-center px-5 text-center text-white opacity-0">
+          <p className="max-w-4xl font-display text-[clamp(1.35rem,5.2vw,3.3rem)] font-medium leading-[1.15] tracking-[-0.025em] drop-shadow-[0_6px_30px_rgba(0,0,0,0.95)]">
             Where visual{" "}
             <span className="font-serif italic font-normal">impact</span>{" "}
             collides with enterprise engineering.
           </p>
-          <p className="mt-4 border border-white/25 bg-[#090909]/80 px-4 py-1.5 text-[11px] sm:text-xs font-medium tracking-[0.18em] uppercase text-white/85">
-            Suitmedia Intern · Universitas Brawijaya 3.87 · 3× National Awardee
+          <p className="mt-3.5 sm:mt-4 max-w-xl border border-white/25 bg-[#090909]/85 px-3.5 sm:px-4 py-1.5 text-[10px] sm:text-xs font-medium leading-relaxed tracking-[0.14em] sm:tracking-[0.18em] uppercase text-white/85">
+            Ex-Suitmedia Front-End Intern · Universitas Brawijaya 3.87 · 3× National Awardee
           </p>
         </div>
       </section>
@@ -479,25 +479,25 @@ export function IncursionExperience() {
       <footer
         id="contact"
         ref={contactRef}
-        className="relative z-10 flex min-h-[92vh] flex-col justify-between px-6 sm:px-12 pb-10 pt-28 text-white overflow-hidden"
+        className="relative z-10 flex min-h-[84svh] sm:min-h-[92vh] flex-col justify-between px-4 sm:px-12 pb-8 sm:pb-10 pt-24 sm:pt-28 text-white overflow-hidden"
       >
         <div />
 
         <div className="mx-auto flex w-full max-w-[1200px] flex-col items-center">
           <div className="w-full space-y-1 text-center">
-            <h2 className="contact-collide-left font-display text-[clamp(3.2rem,9vw,8.5rem)] font-black uppercase leading-[0.88] tracking-[-0.045em] text-white">
+            <h2 className="contact-collide-left font-display text-[clamp(2.9rem,12vw,8.5rem)] font-black uppercase leading-[0.88] tracking-[-0.045em] text-white">
               Let&apos;s
             </h2>
-            <p className="contact-collide-right font-serif italic text-[clamp(3.2rem,9vw,8.5rem)] font-normal leading-[0.88] tracking-[-0.03em] text-white/90">
+            <p className="contact-collide-right font-serif italic text-[clamp(2.9rem,12vw,8.5rem)] font-normal leading-[0.88] tracking-[-0.03em] text-white/90">
               collide.
             </p>
           </div>
 
-          <div className="mt-14 grid w-full max-w-2xl grid-cols-1 border-2 border-white bg-[#090909]/80 backdrop-blur-sm sm:grid-cols-12">
+          <div className="mt-10 sm:mt-14 grid w-full max-w-2xl grid-cols-1 border-2 border-white bg-[#090909]/85 backdrop-blur-sm sm:grid-cols-12">
             <a
               href={`mailto:${HERO_DATA.email}`}
               onClick={triggerImpactBurst}
-              className="group flex items-center justify-between gap-3 bg-[#F6F6F6] px-6 py-4 text-xs sm:text-sm font-bold uppercase tracking-[0.14em] text-[#090909] transition-colors duration-300 hover:bg-[#090909] hover:text-[#F6F6F6] sm:col-span-8"
+              className="group flex items-center justify-between gap-3 bg-[#F6F6F6] px-5 sm:px-6 py-4 text-xs sm:text-sm font-bold uppercase tracking-[0.12em] sm:tracking-[0.14em] text-[#090909] transition-colors duration-300 hover:bg-[#090909] hover:text-[#F6F6F6] sm:col-span-8"
             >
               <span className="truncate">{HERO_DATA.email}</span>
               <ArrowUpRight className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -506,7 +506,7 @@ export function IncursionExperience() {
             <button
               type="button"
               onClick={handleCopy}
-              className="flex items-center justify-center gap-2 border-t-2 border-white px-6 py-4 text-xs font-bold uppercase tracking-[0.16em] text-white transition-colors duration-300 hover:bg-[#F6F6F6] hover:text-[#090909] sm:col-span-4 sm:border-l-2 sm:border-t-0 cursor-pointer"
+              className="flex items-center justify-center gap-2 border-t-2 border-white px-5 sm:px-6 py-4 text-xs font-bold uppercase tracking-[0.16em] text-white transition-colors duration-300 hover:bg-[#F6F6F6] hover:text-[#090909] sm:col-span-4 sm:border-l-2 sm:border-t-0 cursor-pointer"
             >
               {copied ? (
                 <>
@@ -523,9 +523,9 @@ export function IncursionExperience() {
           </div>
         </div>
 
-        <div className="mx-auto mt-20 flex w-full max-w-[1360px] flex-col items-center justify-between gap-4 border-t border-white/20 pt-6 text-[11px] font-semibold uppercase tracking-[0.2em] text-white/65 sm:flex-row">
+        <div className="mx-auto mt-16 sm:mt-20 flex w-full max-w-[1360px] flex-col items-center justify-between gap-4 border-t border-white/20 pt-6 text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.18em] sm:tracking-[0.2em] text-white/65 sm:flex-row">
           <span>Ade Nugroho · {HERO_DATA.location}</span>
-          <div className="flex items-center gap-8">
+          <div className="flex flex-wrap items-center justify-center gap-6 sm:gap-8">
             {HERO_DATA.socials.map((s) => (
               <a
                 key={s.name}

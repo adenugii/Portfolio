@@ -14,18 +14,18 @@ export function StoryFaultLineSection() {
   return (
     <section
       id="story"
-      className="relative z-10 px-6 sm:px-12 pb-28 pt-10 text-[#090909]"
+      className="relative z-10 px-4 sm:px-12 pb-20 sm:pb-28 pt-8 sm:pt-10 text-[#090909]"
     >
       <div className="mx-auto max-w-[1360px]">
         {/* FAULT LINE HEADER */}
-        <div className="mb-16 grid grid-cols-1 gap-4 border-b border-[#090909]/25 pb-6 lg:grid-cols-12 lg:items-end">
+        <div className="mb-10 sm:mb-16 grid grid-cols-1 gap-1 sm:gap-4 border-b border-[#090909]/25 pb-5 sm:pb-6 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-6">
-            <h2 className="font-display text-[clamp(2.4rem,5.5vw,4.8rem)] font-bold uppercase leading-[0.9] tracking-[-0.04em]">
+            <h2 className="font-display text-[clamp(2.2rem,8.5vw,4.8rem)] font-bold uppercase leading-[0.9] tracking-[-0.04em]">
               Experience
             </h2>
           </div>
           <div className="lg:col-span-6 lg:text-right">
-            <h2 className="font-serif italic text-[clamp(2.4rem,5.5vw,4.8rem)] font-normal leading-[0.9] text-[#090909]/80">
+            <h2 className="font-serif italic text-[clamp(2.2rem,8.5vw,4.8rem)] font-normal leading-[0.9] text-[#090909]/80">
               &amp; Recognition
             </h2>
           </div>
@@ -60,10 +60,13 @@ export function StoryFaultLineSection() {
                     <div
                       onMouseEnter={() => setActiveExpIdx(idx)}
                       onClick={() => setActiveExpIdx(idx)}
-                      className={`group relative h-full cursor-pointer border-2 border-[#090909] border-r-[6px] bg-[#F6F6F6]/94 p-6 sm:p-8 transition-all duration-300 ${
-                        isExpanded ? "shadow-[8px_8px_0_#090909]" : ""
+                      className={`group relative h-full cursor-pointer border-2 border-[#090909] border-r-[6px] bg-[#F6F6F6]/94 p-5 sm:p-8 transition-all duration-300 ${
+                        isExpanded ? "lg:shadow-[8px_8px_0_#090909]" : ""
                       }`}
                     >
+                      <span className="mb-2 inline-block bg-[#090909] px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.18em] text-[#F6F6F6] lg:hidden">
+                        Experience
+                      </span>
                       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#090909]/15 pb-3">
                         <span className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-[#090909]/60">
                           {exp.period}
@@ -90,7 +93,7 @@ export function StoryFaultLineSection() {
                     <div className="converge-right lg:col-span-6 lg:pl-10">
                       <Link
                         href={`/projects/${award.projectSlug}`}
-                        className="group relative flex h-full flex-col justify-between border-2 border-[#090909] border-l-[6px] bg-[#090909] p-6 sm:p-8 text-[#F6F6F6] transition-all duration-300 hover:bg-[#F6F6F6] hover:text-[#090909]"
+                        className="group relative flex h-full flex-col justify-between border-2 border-[#090909] border-l-[6px] bg-[#090909] p-5 sm:p-8 text-[#F6F6F6] transition-all duration-300 hover:bg-[#F6F6F6] hover:text-[#090909]"
                       >
                         <div className="flex items-start justify-between gap-4">
                           <span className="font-mono text-xs uppercase tracking-[0.18em] opacity-60">
@@ -124,16 +127,19 @@ export function StoryFaultLineSection() {
         </div>
 
         {/* FIELD PROOF — 6 EXPANDING MONOCHROME-TO-COLOR FRACTURE BLADES */}
-        <div className="mt-28">
-          <div className="mb-8 flex flex-col justify-between gap-3 border-b border-[#090909]/25 pb-4 sm:flex-row sm:items-end">
+        <div className="mt-20 sm:mt-28">
+          <div className="mb-6 sm:mb-8 flex flex-col justify-between gap-2 sm:gap-3 border-b border-[#090909]/25 pb-4 sm:flex-row sm:items-end">
             <h3 className="font-display text-2xl sm:text-3xl font-bold uppercase tracking-[-0.02em]">
               Field{" "}
               <span className="font-serif italic font-normal lowercase">
                 proof
               </span>
             </h3>
-            <p className="text-xs uppercase tracking-[0.16em] text-[#090909]/60">
-              Hover any fracture blade to expand &amp; ignite · Click to inspect
+            <p className="text-[11px] sm:text-xs uppercase tracking-[0.14em] sm:tracking-[0.16em] text-[#090909]/60">
+              <span className="hidden lg:inline">
+                Hover any fracture blade to expand &amp; ignite · Click to inspect
+              </span>
+              <span className="lg:hidden">Tap any plate to inspect full screen</span>
             </p>
           </div>
 

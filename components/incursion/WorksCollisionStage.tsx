@@ -64,31 +64,57 @@ export function WorksCollisionStage({
   return (
     <section
       id="works"
-      className="relative z-10 px-6 sm:px-12 py-24 sm:py-32 text-white"
+      className="relative z-10 px-4 sm:px-12 py-16 sm:py-32 text-white"
     >
       <div className="mx-auto max-w-[1360px]">
         {/* OPPOSING COLLISION HEADER */}
-        <div className="works-collision-header mb-14 overflow-hidden border-b border-white/25 pb-8">
+        <div className="works-collision-header mb-10 sm:mb-14 overflow-hidden border-b border-white/25 pb-6 sm:pb-8">
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-            <div className="flex flex-wrap items-baseline gap-x-5">
-              <h2 className="works-collide-left font-display text-[clamp(2.8rem,7vw,6.2rem)] font-bold uppercase leading-[0.88] tracking-[-0.04em] text-white">
+            <div className="flex flex-wrap items-baseline gap-x-4 sm:gap-x-5">
+              <h2 className="works-collide-left font-display text-[clamp(2.4rem,9vw,6.2rem)] font-bold uppercase leading-[0.88] tracking-[-0.04em] text-white">
                 Selected
               </h2>
-              <span className="works-collide-right font-serif italic text-[clamp(2.8rem,7vw,6.2rem)] font-normal leading-[0.88] text-white/75">
+              <span className="works-collide-right font-serif italic text-[clamp(2.4rem,9vw,6.2rem)] font-normal leading-[0.88] text-white/75">
                 Works
               </span>
             </div>
-            <p className="max-w-sm text-xs sm:text-sm uppercase tracking-[0.14em] text-white/60">
+            <p className="max-w-sm text-[11px] sm:text-sm uppercase tracking-[0.14em] text-white/60">
               Four flagship collisions &amp; five archive systems. Select any
               plate to fracture the stage.
             </p>
           </div>
         </div>
 
-        {/* DUAL-HEMISPHERE INTERACTIVE COLLISION DECK (ZERO EXHAUSTING HORIZONTAL SCROLL!) */}
+        {/* DUAL-HEMISPHERE INTERACTIVE COLLISION DECK */}
         <div className="grid grid-cols-1 border border-white/25 bg-[#090909]/85 backdrop-blur-md lg:grid-cols-12">
-          {/* LEFT HEMISPHERE: SHARP INVERTING MONOLITH INDEX */}
-          <div className="flex flex-col divide-y divide-white/20 lg:col-span-5 lg:border-r lg:border-white/25">
+          {/* MOBILE COMPACT 4-PLATE SWITCHER (DIRECTLY ABOVE VIEWPORT SO TAPS UPDATE IN PLACE!) */}
+          <div className="grid grid-cols-4 divide-x divide-white/20 border-b border-white/25 lg:hidden">
+            {flagships.map((project, idx) => {
+              const isActive = idx === activeIdx;
+              return (
+                <button
+                  key={`m-${project.slug}`}
+                  type="button"
+                  onClick={() => handleSelect(idx)}
+                  className={`flex flex-col items-center justify-center gap-0.5 py-3.5 px-1.5 text-center transition-colors cursor-pointer ${
+                    isActive
+                      ? "bg-[#F6F6F6] text-[#090909]"
+                      : "bg-transparent text-white/75"
+                  }`}
+                >
+                  <span className="font-mono text-[10px] tracking-widest opacity-60">
+                    {project.id}
+                  </span>
+                  <span className="w-full truncate font-display text-[11px] font-bold uppercase tracking-tight">
+                    {project.title.split(" ")[0]}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* DESKTOP LEFT HEMISPHERE: SHARP INVERTING MONOLITH INDEX */}
+          <div className="hidden lg:flex flex-col divide-y divide-white/20 lg:col-span-5 lg:border-r lg:border-white/25">
             {flagships.map((project, idx) => {
               const isActive = idx === activeIdx;
               return (
@@ -190,19 +216,42 @@ export function WorksCollisionStage({
                 </span>
               )}
 
-              <span className="absolute bottom-4 right-4 bg-[#090909]/90 border border-white/30 px-3 py-1 text-[10px] uppercase tracking-[0.16em] text-white opacity-90 transition-opacity group-hover:opacity-0">
+              <span className="hidden sm:inline-block absolute bottom-4 right-4 bg-[#090909]/90 border border-white/30 px-3 py-1 text-[10px] uppercase tracking-[0.16em] text-white opacity-90 transition-opacity group-hover:opacity-0">
                 Hover for color · Click for case study
               </span>
             </Link>
 
             {/* ACTIVE PROJECT IMPACT DETAILS */}
-            <div className="flex flex-1 flex-col justify-between p-6 sm:p-8">
+            <div className="flex flex-1 flex-col justify-between p-5 sm:p-8">
               <div>
+                {/* Mobile Active Title + Context + Metrics (since desktop left index is compact on mobile) */}
+                <div className="mb-4 border-b border-white/15 pb-4 lg:hidden">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <h3 className="font-display text-2xl font-bold tracking-tight text-white">
+                      {activeProject.title}
+                    </h3>
+                    <span className="font-mono text-xs text-white/50">
+                      {activeProject.id}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[11px] uppercase tracking-[0.14em] text-white/55">
+                    {activeProject.clientOrContext} · {activeProject.year}
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[11px] uppercase tracking-[0.1em] text-white/80">
+                    {activeProject.metrics.slice(0, 3).map((m) => (
+                      <span key={m.label}>
+                        <strong className="font-bold text-white">{m.value}</strong>{" "}
+                        <span className="text-white/55">{m.label}</span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
                 <div className="flex flex-wrap items-center gap-2">
                   {activeProject.tags.map((tag) => (
                     <span
                       key={tag}
-                      className="border border-white/25 px-2.5 py-1 text-[11px] uppercase tracking-[0.12em] text-white/80"
+                      className="border border-white/25 px-2.5 py-1 text-[10px] sm:text-[11px] uppercase tracking-[0.12em] text-white/80"
                     >
                       {tag}
                     </span>
@@ -213,7 +262,7 @@ export function WorksCollisionStage({
                 </p>
               </div>
 
-              <div className="mt-7 flex flex-wrap items-center justify-between gap-4 border-t border-white/15 pt-5">
+              <div className="mt-6 sm:mt-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-white/15 pt-5">
                 <div className="flex items-center gap-5">
                   {activeProject.link && activeProject.link !== "#" && (
                     <a
@@ -239,7 +288,7 @@ export function WorksCollisionStage({
 
                 <Link
                   href={`/projects/${activeProject.slug}`}
-                  className="inline-flex items-center gap-2 bg-[#F6F6F6] px-6 py-3 text-xs font-bold uppercase tracking-[0.16em] text-[#090909] transition-transform duration-300 hover:scale-[1.03]"
+                  className="inline-flex items-center justify-center gap-2 bg-[#F6F6F6] px-6 py-3.5 sm:py-3 text-xs font-bold uppercase tracking-[0.16em] text-[#090909] transition-transform duration-300 hover:scale-[1.03]"
                 >
                   <span>Open Case Study</span>
                   <ArrowUpRight className="h-4 w-4" />
@@ -269,7 +318,7 @@ export function WorksCollisionStage({
                   href={`/projects/${item.slug}`}
                   onMouseEnter={() => setHoveredArchive(item.slug)}
                   onMouseLeave={() => setHoveredArchive(null)}
-                  className="group relative flex flex-col justify-between gap-4 overflow-hidden px-4 py-5 transition-colors duration-300 sm:flex-row sm:items-center sm:px-6"
+                  className="group relative flex items-center justify-between gap-4 overflow-hidden px-3 py-4 sm:py-5 transition-colors duration-300 sm:px-6"
                 >
                   {/* Center-outward White Collision Shutter on Hover */}
                   <span

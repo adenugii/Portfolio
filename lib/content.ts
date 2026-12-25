@@ -401,7 +401,7 @@ export const PROJECTS: ProjectItem[] = [
     category: "Enterprise UAT & API Sync",
     year: "2026",
     role: "Front-End Developer Intern",
-    timeline: "UAT Stabilization · Suitmedia",
+    timeline: "Jan — Jun 2026 · Suitmedia",
     flagship: false,
     surfaceColor: "#14181D",
     accentColor: "#60A5FA",
@@ -732,12 +732,12 @@ export const PROJECTS: ProjectItem[] = [
 
 export const EXPERIENCE = [
   {
-    period: "Jan — Jun 2026",
+    period: "Jan — Jun 2026 · Completed",
     role: "Front-End Developer Intern",
     organization: "Suitmedia Kreasi Indonesia",
     location: "Indonesia",
     summary:
-      "Engineered dynamic Server-Driven UI modules in Nuxt.js & Sitecore JSS for a corporate banking portal, and resolved critical UAT API/UI blockers for an enterprise capital market platform.",
+      "Completed a 6-month engineering internship building dynamic Server-Driven UI modules in Nuxt.js & Sitecore JSS for a corporate banking portal, and resolving critical UAT API/UI blockers for an enterprise capital market platform.",
     proofImage: "/me.jpg",
     proofCaption: "Suitmedia Enterprise Front-End Engineering",
   },

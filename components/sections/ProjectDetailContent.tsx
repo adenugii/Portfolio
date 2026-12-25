@@ -251,31 +251,31 @@ export default function ProjectDetailContent({
       {/* ================================================================
           ACT I (BLACK WORLD): COLLISION DOSSIER HERO & FRACTURE VIEWPORT
          ================================================================ */}
-      <section className="relative z-10 px-6 sm:px-12 pt-28 sm:pt-36 pb-20 text-white">
+      <section className="relative z-10 px-4 sm:px-12 pt-24 sm:pt-36 pb-16 sm:pb-20 text-white">
         <div className="mx-auto max-w-[1360px]">
           {/* Index & Award Seam */}
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/25 pb-5">
-            <div className="flex items-center gap-4">
-              <span className="font-mono text-xs uppercase tracking-[0.2em] text-white/55">
+          <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 border-b border-white/25 pb-4 sm:pb-5">
+            <div className="flex items-center gap-3 sm:gap-4">
+              <span className="font-mono text-[11px] sm:text-xs uppercase tracking-[0.18em] sm:tracking-[0.2em] text-white/55">
                 DOSSIER {project.id} / {formattedTotal}
               </span>
               <span className="h-1.5 w-1.5 rotate-45 bg-white" />
-              <span className="font-mono text-xs uppercase tracking-[0.18em] text-white/75">
+              <span className="font-mono text-[11px] sm:text-xs uppercase tracking-[0.18em] text-white/75">
                 {project.year}
               </span>
             </div>
 
             {project.award && (
-              <span className="bg-[#F6F6F6] px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#090909]">
+              <span className="bg-[#F6F6F6] px-3 sm:px-4 py-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.14em] sm:tracking-[0.16em] text-[#090909]">
                 {project.award}
               </span>
             )}
           </div>
 
           {/* Monumental Title & Overview */}
-          <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-end">
+          <div className="mt-8 sm:mt-10 grid grid-cols-1 gap-6 sm:gap-8 lg:grid-cols-12 lg:items-end">
             <div className="lg:col-span-8">
-              <h1 className="font-display text-[clamp(2.8rem,7.5vw,6.8rem)] font-black uppercase leading-[0.9] tracking-[-0.045em] text-white">
+              <h1 className="font-display text-[clamp(2.2rem,9.5vw,6.8rem)] font-black uppercase leading-[0.9] tracking-[-0.045em] text-white">
                 {project.title}
               </h1>
             </div>
@@ -287,8 +287,8 @@ export default function ProjectDetailContent({
           </div>
 
           {/* Sharp Architectural Metadata + Action Monolith Bar */}
-          <div className="mt-12 grid grid-cols-2 border border-white/25 bg-[#090909]/85 backdrop-blur-md sm:grid-cols-4 lg:grid-cols-12">
-            <div className="border-b border-r border-white/20 p-5 lg:col-span-2 lg:border-b-0">
+          <div className="mt-10 sm:mt-12 grid grid-cols-2 border border-white/25 bg-[#090909]/85 backdrop-blur-md sm:grid-cols-4 lg:grid-cols-12">
+            <div className="border-b border-r border-white/20 p-4 sm:p-5 lg:col-span-2 lg:border-b-0">
               <span className="block font-mono text-[10px] uppercase tracking-[0.18em] text-white/45">
                 Role
               </span>
@@ -296,7 +296,7 @@ export default function ProjectDetailContent({
                 {project.role}
               </span>
             </div>
-            <div className="border-b border-white/20 p-5 sm:border-r lg:col-span-2 lg:border-b-0">
+            <div className="border-b border-white/20 p-4 sm:p-5 sm:border-r lg:col-span-2 lg:border-b-0">
               <span className="block font-mono text-[10px] uppercase tracking-[0.18em] text-white/45">
                 Context
               </span>
@@ -304,7 +304,7 @@ export default function ProjectDetailContent({
                 {project.clientOrContext}
               </span>
             </div>
-            <div className="border-r border-white/20 p-5 lg:col-span-2">
+            <div className="border-r border-white/20 p-4 sm:p-5 lg:col-span-2">
               <span className="block font-mono text-[10px] uppercase tracking-[0.18em] text-white/45">
                 Timeline
               </span>
@@ -312,7 +312,7 @@ export default function ProjectDetailContent({
                 {project.timeline}
               </span>
             </div>
-            <div className="p-5 lg:col-span-2 lg:border-r lg:border-white/20">
+            <div className="p-4 sm:p-5 lg:col-span-2 lg:border-r lg:border-white/20">
               <span className="block font-mono text-[10px] uppercase tracking-[0.18em] text-white/45">
                 Category
               </span>
@@ -419,7 +419,7 @@ export default function ProjectDetailContent({
                         type="button"
                         onClick={handlePrev}
                         aria-label="Previous plate"
-                        className="absolute left-4 top-1/2 -translate-y-1/2 flex h-12 w-12 items-center justify-center border border-white/40 bg-[#090909]/85 text-white transition-colors hover:bg-[#F6F6F6] hover:text-[#090909] cursor-pointer"
+                        className="absolute left-2.5 sm:left-4 top-1/2 -translate-y-1/2 flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center border border-white/40 bg-[#090909]/85 text-white transition-colors hover:bg-[#F6F6F6] hover:text-[#090909] cursor-pointer"
                       >
                         <ChevronLeft className="h-5 w-5" />
                       </button>
@@ -427,7 +427,7 @@ export default function ProjectDetailContent({
                         type="button"
                         onClick={handleNext}
                         aria-label="Next plate"
-                        className="absolute right-4 top-1/2 -translate-y-1/2 flex h-12 w-12 items-center justify-center border border-white/40 bg-[#090909]/85 text-white transition-colors hover:bg-[#F6F6F6] hover:text-[#090909] cursor-pointer"
+                        className="absolute right-2.5 sm:right-4 top-1/2 -translate-y-1/2 flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center border border-white/40 bg-[#090909]/85 text-white transition-colors hover:bg-[#F6F6F6] hover:text-[#090909] cursor-pointer"
                       >
                         <ChevronRight className="h-5 w-5" />
                       </button>
@@ -512,37 +512,37 @@ export default function ProjectDetailContent({
          ================================================================ */}
       <div
         ref={lightZoneRef}
-        className="relative z-10 px-6 sm:px-12 py-24 sm:py-32 text-[#090909]"
+        className="relative z-10 px-4 sm:px-12 py-16 sm:py-32 text-[#090909]"
       >
-        <div className="mx-auto max-w-[1360px] space-y-24">
+        <div className="mx-auto max-w-[1360px] space-y-16 sm:space-y-24">
           {/* BIPOLAR COLLISION BRIEF: CHALLENGE (BLACK MATTER) × ARCHITECTURE (WHITE MATTER) */}
           <div className="detail-bipolar-brief grid grid-cols-1 border-2 border-[#090909] lg:grid-cols-12">
-            <div className="detail-collide-left bg-[#090909] p-8 sm:p-12 text-[#F6F6F6] lg:col-span-6">
+            <div className="detail-collide-left bg-[#090909] p-6 sm:p-12 text-[#F6F6F6] lg:col-span-6">
               <div className="flex items-center justify-between border-b border-white/20 pb-4">
                 <span className="font-mono text-xs uppercase tracking-[0.2em] text-white/55">
                   01 · FRICTION
                 </span>
                 <span className="h-2.5 w-2.5 rotate-45 bg-white" />
               </div>
-              <h2 className="mt-6 font-display text-3xl sm:text-4xl font-bold uppercase tracking-[-0.03em]">
+              <h2 className="mt-5 sm:mt-6 font-display text-2xl sm:text-4xl font-bold uppercase tracking-[-0.03em]">
                 The Challenge
               </h2>
-              <p className="mt-5 text-base leading-relaxed text-white/80">
+              <p className="mt-4 sm:mt-5 text-sm sm:text-base leading-relaxed text-white/80">
                 {project.detail.problem}
               </p>
             </div>
 
-            <div className="detail-collide-right border-t-2 border-[#090909] bg-[#F6F6F6]/94 p-8 sm:p-12 text-[#090909] lg:col-span-6 lg:border-l-2 lg:border-t-0">
+            <div className="detail-collide-right border-t-2 border-[#090909] bg-[#F6F6F6]/94 p-6 sm:p-12 text-[#090909] lg:col-span-6 lg:border-l-2 lg:border-t-0">
               <div className="flex items-center justify-between border-b border-[#090909]/20 pb-4">
                 <span className="font-mono text-xs uppercase tracking-[0.2em] text-[#090909]/55">
                   02 · RESOLUTION
                 </span>
                 <span className="h-2.5 w-2.5 rotate-45 border-2 border-[#090909]" />
               </div>
-              <h2 className="mt-6 font-display text-3xl sm:text-4xl font-bold uppercase tracking-[-0.03em]">
+              <h2 className="mt-5 sm:mt-6 font-display text-2xl sm:text-4xl font-bold uppercase tracking-[-0.03em]">
                 The Architecture
               </h2>
-              <p className="mt-5 text-base leading-relaxed text-[#090909]/80">
+              <p className="mt-4 sm:mt-5 text-sm sm:text-base leading-relaxed text-[#090909]/80">
                 {project.detail.solution}
               </p>
             </div>
@@ -683,24 +683,24 @@ export default function ProjectDetailContent({
          ================================================================ */}
       <footer
         ref={finaleRef}
-        className="relative z-10 px-6 sm:px-12 py-28 sm:py-36 text-white"
+        className="relative z-10 px-4 sm:px-12 py-20 sm:py-36 text-white"
       >
         <div className="mx-auto max-w-[1360px]">
-          <div className="border-y border-white/25 py-16 text-center">
+          <div className="border-y border-white/25 py-12 sm:py-16 text-center">
             <span className="font-mono text-xs uppercase tracking-[0.22em] text-white/50">
               MEASURED IMPACT
             </span>
-            <blockquote className="mx-auto mt-6 max-w-4xl font-serif italic text-[clamp(1.75rem,4vw,3.4rem)] leading-[1.2] text-white">
+            <blockquote className="mx-auto mt-5 sm:mt-6 max-w-4xl font-serif italic text-[clamp(1.45rem,5vw,3.4rem)] leading-[1.2] text-white">
               &ldquo;{project.detail.results}&rdquo;
             </blockquote>
           </div>
 
           {nextProject && (
-            <div className="mt-16">
+            <div className="mt-12 sm:mt-16">
               <Link
                 href={`/projects/${nextProject.slug}`}
                 onClick={triggerBurst}
-                className="group relative flex flex-col justify-between gap-6 overflow-hidden border-2 border-white bg-[#090909]/85 p-8 sm:p-12 transition-colors duration-400 sm:flex-row sm:items-end"
+                className="group relative flex flex-col justify-between gap-6 overflow-hidden border-2 border-white bg-[#090909]/85 p-6 sm:p-12 transition-colors duration-400 sm:flex-row sm:items-end"
               >
                 {/* Center-outward White Collision Shutter */}
                 <span

@@ -650,7 +650,8 @@ export function IncursionSplashSmoke({
     };
 
     const fit = () => {
-      const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+      const isMobile = window.innerWidth < 768;
+      const ratio = Math.min(window.devicePixelRatio || 1, isMobile ? 1.15 : 1.5);
       const width = Math.max(1, Math.floor(window.innerWidth * ratio));
       const height = Math.max(1, Math.floor(window.innerHeight * ratio));
       if (canvas.width === width && canvas.height === height) return;
@@ -908,6 +909,27 @@ export function IncursionSplashSmoke({
         });
       }
     };
+    const onTouchStart = (e: TouchEvent) => {
+      Array.from(e.changedTouches).forEach((touch) => {
+        pointers.delete(`t${touch.identifier}`);
+        track(`t${touch.identifier}`, touch.clientX, touch.clientY);
+        pendingBursts.push({
+          x: touch.clientX / Math.max(1, window.innerWidth),
+          y: 1 - touch.clientY / Math.max(1, window.innerHeight),
+          scale: 0.72,
+        });
+      });
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      Array.from(e.changedTouches).forEach((touch) => {
+        track(`t${touch.identifier}`, touch.clientX, touch.clientY);
+      });
+    };
+    const onTouchEnd = (e: TouchEvent) => {
+      Array.from(e.changedTouches).forEach((touch) => {
+        pointers.delete(`t${touch.identifier}`);
+      });
+    };
     const onLeave = () => {
       pointers.forEach((p) => {
         p.ready = false;
@@ -916,6 +938,10 @@ export function IncursionSplashSmoke({
 
     window.addEventListener("pointermove", onPointerMove, { passive: true });
     window.addEventListener("pointerdown", onPointerDown, { passive: true });
+    window.addEventListener("touchstart", onTouchStart, { passive: true });
+    window.addEventListener("touchmove", onTouchMove, { passive: true });
+    window.addEventListener("touchend", onTouchEnd, { passive: true });
+    window.addEventListener("touchcancel", onTouchEnd, { passive: true });
     document.documentElement.addEventListener("pointerleave", onLeave);
 
     let raf = 0;
@@ -978,6 +1004,10 @@ export function IncursionSplashSmoke({
       cancelAnimationFrame(raf);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("touchstart", onTouchStart);
+      window.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("touchend", onTouchEnd);
+      window.removeEventListener("touchcancel", onTouchEnd);
       document.documentElement.removeEventListener("pointerleave", onLeave);
       targets.forEach((target) => {
         gl.deleteFramebuffer(target.fbo);

@@ -35,17 +35,17 @@ export function CraftColliderSection({
   return (
     <section
       id="craft"
-      className="relative z-10 py-24 sm:py-32 text-[#090909] overflow-hidden"
+      className="relative z-10 py-16 sm:py-32 text-[#090909] overflow-hidden"
     >
       {/* COUNTER-SCROLLING TECTONIC SEAM (BLACK SCRAPING AGAINST WHITE) */}
       <div
         aria-hidden="true"
-        className="mb-20 border-y border-[#090909] select-none"
+        className="mb-14 sm:mb-20 border-y border-[#090909] select-none"
       >
-        <div className="overflow-hidden bg-[#090909] py-3.5 text-[#F6F6F6]">
-          <div className="animate-marquee-left flex w-max items-center gap-10 whitespace-nowrap font-display text-xs sm:text-sm font-bold uppercase tracking-[0.26em]">
+        <div className="overflow-hidden bg-[#090909] py-2.5 sm:py-3.5 text-[#F6F6F6]">
+          <div className="animate-marquee-left flex w-max items-center gap-7 sm:gap-10 whitespace-nowrap font-display text-[11px] sm:text-sm font-bold uppercase tracking-[0.22em] sm:tracking-[0.26em]">
             {[...MARQUEE_TOP, ...MARQUEE_TOP].map((item, idx) => (
-              <span key={`t-${idx}`} className="flex items-center gap-10">
+              <span key={`t-${idx}`} className="flex items-center gap-7 sm:gap-10">
                 <span>{item}</span>
                 <span className="h-1.5 w-1.5 rotate-45 bg-[#F6F6F6]" />
               </span>
@@ -53,10 +53,10 @@ export function CraftColliderSection({
           </div>
         </div>
 
-        <div className="overflow-hidden bg-[#F6F6F6]/90 py-3.5 text-[#090909]">
-          <div className="animate-marquee-right flex w-max items-center gap-10 whitespace-nowrap font-display text-xs sm:text-sm font-bold uppercase tracking-[0.26em]">
+        <div className="overflow-hidden bg-[#F6F6F6]/90 py-2.5 sm:py-3.5 text-[#090909]">
+          <div className="animate-marquee-right flex w-max items-center gap-7 sm:gap-10 whitespace-nowrap font-display text-[11px] sm:text-sm font-bold uppercase tracking-[0.22em] sm:tracking-[0.26em]">
             {[...MARQUEE_BOTTOM, ...MARQUEE_BOTTOM].map((item, idx) => (
-              <span key={`b-${idx}`} className="flex items-center gap-10">
+              <span key={`b-${idx}`} className="flex items-center gap-7 sm:gap-10">
                 <span>{item}</span>
                 <span className="h-1.5 w-1.5 rotate-45 bg-[#090909]" />
               </span>
@@ -66,17 +66,17 @@ export function CraftColliderSection({
       </div>
 
       {/* SECTION HEADER */}
-      <div className="mx-auto max-w-[1360px] px-6 sm:px-12">
-        <div className="mb-14 flex flex-col justify-between gap-4 border-b border-[#090909]/25 pb-6 md:flex-row md:items-end">
-          <h2 className="font-display text-[clamp(2.6rem,6vw,5.4rem)] font-bold uppercase leading-[0.9] tracking-[-0.04em]">
+      <div className="mx-auto max-w-[1360px] px-4 sm:px-12">
+        <div className="mb-10 sm:mb-14 flex flex-col justify-between gap-3 sm:gap-4 border-b border-[#090909]/25 pb-5 sm:pb-6 md:flex-row md:items-end">
+          <h2 className="font-display text-[clamp(2.3rem,8.5vw,5.4rem)] font-bold uppercase leading-[0.9] tracking-[-0.04em]">
             Craft{" "}
             <span className="font-serif italic font-normal lowercase">
               &amp;
             </span>{" "}
             Stack
           </h2>
-          <p className="max-w-sm text-xs sm:text-sm uppercase tracking-[0.14em] text-[#090909]/65">
-            Three colliding disciplines. Click any band to invert its polarity.
+          <p className="max-w-sm text-[11px] sm:text-sm uppercase tracking-[0.14em] text-[#090909]/65">
+            Three colliding disciplines. Tap any band to invert its polarity.
           </p>
         </div>
 
@@ -108,7 +108,7 @@ export function CraftColliderSection({
               >
                 {/* LEFT MATTER SLAB (BLACK BY DEFAULT -> FLIPS WHITE ON CLICK) */}
                 <div
-                  className={`relative flex flex-col justify-between p-7 sm:p-10 transition-colors duration-400 lg:col-span-6 ${
+                  className={`relative flex flex-col justify-between p-5 sm:p-10 transition-colors duration-400 lg:col-span-6 ${
                     isFlipped
                       ? "bg-[#F6F6F6]/95 text-[#090909]"
                       : "bg-[#090909] text-[#F6F6F6]"
@@ -147,7 +147,7 @@ export function CraftColliderSection({
 
                 {/* RIGHT MATTER SLAB (WHITE BY DEFAULT -> FLIPS BLACK ON CLICK) */}
                 <div
-                  className={`flex flex-col justify-between border-t-2 border-[#090909] p-7 sm:p-10 transition-colors duration-400 lg:col-span-6 lg:border-l-2 lg:border-t-0 ${
+                  className={`flex flex-col justify-between border-t-2 border-[#090909] p-5 sm:p-10 transition-colors duration-400 lg:col-span-6 lg:border-l-2 lg:border-t-0 ${
                     isFlipped
                       ? "bg-[#090909] text-[#F6F6F6]"
                       : "bg-[#F6F6F6]/92 text-[#090909]"
@@ -170,11 +170,11 @@ export function CraftColliderSection({
                     </span>
                   </div>
 
-                  <div className="mt-7 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                  <div className="mt-5 sm:mt-7 grid grid-cols-2 gap-2 sm:gap-2.5 sm:grid-cols-3">
                     {discipline.stack.map((tech) => (
                       <div
                         key={tech}
-                        className={`flex items-center justify-between border px-3.5 py-3 text-xs font-bold uppercase tracking-[0.1em] transition-all duration-300 ${
+                        className={`flex items-center justify-between border px-3 py-2.5 sm:px-3.5 sm:py-3 text-[11px] sm:text-xs font-bold uppercase tracking-[0.08em] sm:tracking-[0.1em] transition-all duration-300 ${
                           isFlipped
                             ? "border-white/25 bg-white/[0.04] text-white hover:bg-white hover:text-[#090909]"
                             : "border-[#090909]/25 bg-white/70 text-[#090909] hover:bg-[#090909] hover:text-white"

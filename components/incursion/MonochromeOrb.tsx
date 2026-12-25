@@ -232,18 +232,23 @@ void main() {
     float approach = clamp(uIncursion / 0.49, 0.0, 1.0);
     float grav = pow(approach, 1.45);
 
-    // Responsive separation so both planets frame opposite edges cleanly on any viewport ratio
-    float aspectX = max(uResolution.x / max(uResolution.y, 1.0), 0.72);
-    float startSep = clamp(aspectX * 0.86, 0.96, 1.54);
-    float startRadius = clamp(aspectX * 0.32, 0.42, 0.55);
+    // Portrait mobile uses dramatic Top-Left <-> Bottom-Right diagonal approach so the
+    // center chasm stays wide open for the Hero title on narrow screens!
+    float isPortrait = step(uResolution.x, uResolution.y);
+    float aspectX = uResolution.x / max(uResolution.y, 1.0);
+    float aspectY = uResolution.y / max(uResolution.x, 1.0);
 
-    float sep = mix(startSep, 0.04, grav);
-    float tiltY = mix(0.14, 0.0, grav);
-    float radius = mix(startRadius, startRadius * 1.2, grav);
+    vec2 startPosLandscape = vec2(clamp(aspectX * 0.86, 1.05, 1.54), 0.14);
+    vec2 startPosPortrait = vec2(0.54, clamp(aspectY * 0.62, 0.92, 1.38));
+    vec2 startPos = mix(startPosLandscape, startPosPortrait, isPortrait);
+
+    float startRadius = mix(clamp(aspectX * 0.32, 0.44, 0.55), 0.48, isPortrait);
+    vec2 posOffset = mix(startPos, vec2(0.04, 0.0), grav);
+    float radius = mix(startRadius, startRadius * 1.18, grav);
 
     // Planets stay rock-steady against cursor movement (driven strictly by scroll incursion)
-    vec4 pLeft = renderPlanet(rawUv, vec2(-sep, tiltY), radius, -1.0, 0.0, grav);
-    vec4 pRight = renderPlanet(rawUv, vec2(sep, -tiltY), radius, 1.0, 1.0, grav);
+    vec4 pLeft = renderPlanet(rawUv, vec2(-posOffset.x, posOffset.y), radius, -1.0, 0.0, grav);
+    vec4 pRight = renderPlanet(rawUv, vec2(posOffset.x, -posOffset.y), radius, 1.0, 1.0, grav);
 
     vec3 pRgb = pRight.rgb * pRight.a * uPlanetsOpacity;
     float pA = pRight.a * uPlanetsOpacity;
@@ -377,11 +382,11 @@ export function MonochromeOrb({
       kick: 0,
     };
 
-    const orbSize = 0.88;
+    const getOrbSize = () => (view.width < view.height ? 0.82 : 0.88);
 
     const toOrb = (x: number, y: number): [number, number] => {
       const side = Math.min(view.width, view.height);
-      const scale = 1 / (orbSize * (1 + state.pulse));
+      const scale = 1 / (getOrbSize() * (1 + state.pulse));
       const ux = ((x - view.width / 2) / side) * 2 * scale;
       const uy = ((view.height / 2 - y) / side) * 2 * scale;
       const sin = Math.sin(state.rotation);
@@ -390,7 +395,8 @@ export function MonochromeOrb({
     };
 
     const resize = () => {
-      const ratio = Math.min(window.devicePixelRatio || 1, 1.75);
+      const isMobile = window.innerWidth < 768;
+      const ratio = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.75);
       view.width = Math.max(1, window.innerWidth);
       view.height = Math.max(1, window.innerHeight);
       const w = Math.round(view.width * ratio);
@@ -500,7 +506,7 @@ export function MonochromeOrb({
       state.pulse += state.pulseSpeed * dt;
       state.kick *= Math.exp(-dt * 2.4);
 
-      const effectiveSize = orbSize * (1 + state.pulse);
+      const effectiveSize = getOrbSize() * (1 + state.pulse);
 
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clearColor(0, 0, 0, 0);
