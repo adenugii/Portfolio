@@ -309,9 +309,18 @@ export function IncursionNav({
                 })}
               </div>
 
-              <div className="mt-8 flex items-center justify-between text-[11px] font-mono uppercase tracking-[0.18em] text-white/45">
+              <div className="mt-8 flex flex-wrap items-center justify-between gap-3 text-[11px] font-mono uppercase tracking-[0.18em] text-white/45">
                 <span>ADE NUGROHO</span>
-                <span>PRESS ESC TO SHATTER</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    window.dispatchEvent(new Event("open-incursion-palette"));
+                  }}
+                  className="border border-white/25 px-2.5 py-1 text-[10px] text-white/75 transition-colors hover:bg-white hover:text-[#090909] cursor-pointer"
+                >
+                  CTRL+K INDEX
+                </button>
               </div>
             </motion.div>
 

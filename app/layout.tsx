@@ -6,6 +6,7 @@ import {
 } from "next/font/google";
 import "./globals.css";
 import SmoothScroll from "@/components/providers/SmoothScroll";
+import { CommandPalette } from "@/components/incursion/CommandPalette";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -36,9 +37,24 @@ const instrumentSerif = Instrument_Serif({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://adenugroho.vercel.app"),
   title: "Ade Nugroho — Front-End Engineer",
   description:
-    "Monochrome interactive portfolio of Ade Nugroho — Front-End Engineer specializing in kinetic web experiences, GSAP ScrollTrigger, WebGL, and Server-Driven UI.",
+    "Black & White INCURSION interactive portfolio of Ade Nugroho — Front-End Engineer specializing in WebGL2 motion, GSAP ScrollTrigger choreography, and enterprise Server-Driven UI.",
+  openGraph: {
+    title: "Ade Nugroho — Front-End Engineer",
+    description:
+      "Interactive WebGL2 motion, GSAP ScrollTrigger choreography, and enterprise Server-Driven UI portfolio.",
+    url: "https://adenugroho.vercel.app",
+    siteName: "Ade Nugroho — Portfolio",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Ade Nugroho — Front-End Engineer",
+    description:
+      "Interactive WebGL2 motion, GSAP ScrollTrigger choreography, and enterprise Server-Driven UI portfolio.",
+  },
 };
 
 export default function RootLayout({
@@ -53,6 +69,7 @@ export default function RootLayout({
     >
       <body className="bg-[#F6F6F6] text-[#090909] font-sans antialiased selection:bg-[#090909] selection:text-[#F6F6F6]">
         <SmoothScroll>{children}</SmoothScroll>
+        <CommandPalette />
       </body>
     </html>
   );
